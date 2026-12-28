@@ -1,0 +1,13 @@
+.DS_Store
+__pycache__/
+node_modules/
+.venv/
+
+# Régénérable
+/essais/
+/projets/*/voix/
+/projets/*/rendu/
+
+# Dépôt public : les vrais faits divers contiennent des noms réels
+/projets/*
+!/projets/exemple-fictif/

@@ -1,0 +1,168 @@
+// Lit la mise en scène (champ `jeu`) et donne l'état du plan à l'instant t. Aucun dessin ici.
+import { PAS, borne, doux, melange } from './bonhomme.mjs'
+
+export const ECHELLE = 1.9 // taille des personnages dans un décor de 1920 de haut
+export const [LARGEUR, HAUTEUR] = [1080, 1920]
+const POSTURES = {
+  debout: {}, voute: { incline: 20 }, penche: { incline: 32 },
+  accroupi: { accroupi: 1 }, assis: { assis: 1 }, tombe: { chute: 1 },
+}
+const ACTIONS = ['marche', 'tourne', 'posture', 'main', 'lache', 'tient', 'salue']
+const GESTE = 0.45 // secondes pour prendre une posture ou tendre la main
+
+export class Erreur extends Error {}
+
+const minutes = h => {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(h)
+  if (!m) throw new Erreur(`heure illisible : ${h}`)
+  return m[1] * 60 + +m[2]
+}
+
+/** Prépare une scène : repères résolus, marches chaînées. Lève une Erreur nommant la scène. */
+export function preparer(scene, plan, decor) {
+  const jeu = scene.jeu
+  const faute = m => { throw new Erreur(`${scene.id} : ${m}`) }
+  if (!jeu) faute('champ jeu manquant')
+  const point = v => {
+    if (typeof v === 'number') return [v, null]
+    if (Array.isArray(v) && v.length === 2 && v.every(Number.isFinite)) return v
+    const r = decor.reperes?.[v]
+    if (!r) faute(`repère inconnu « ${v} »`)
+    return Array.isArray(r) ? r : [r, null]
+  }
+  const instant = a => {
+    if (!Number.isFinite(a.t) || a.t < 0 || a.t > scene.duree) faute(`instant hors de la scène : ${JSON.stringify(a)}`)
+  }
+  const acteurs = (jeu.acteurs ?? []).map(a => {
+    if (!scene.personnages.includes(a.qui)) faute(`« ${a.qui} » joue sans être dans personnages`)
+    const apparence = plan.apparences?.[a.qui] ?? {}
+    const e = ECHELLE * (a.taille ?? apparence.taille ?? 1) * (decor.echelle ?? 1)
+    const actions = [...(a.actions ?? [])].sort((p, q) => p.t - q.t)
+    let x = point(a.x)[0], sens = a.sens ?? 1
+    const marches = [], sensAuTemps = [{ t: 0, sens }]
+    for (const c of actions) {
+      instant(c)
+      const noms = Object.keys(c).filter(k => k !== 't' && k !== 'fin')
+      if (noms.length !== 1 || !ACTIONS.includes(noms[0])) faute(`action non comprise : ${JSON.stringify(c)}`)
+      if (c.posture && !POSTURES[c.posture]) faute(`posture inconnue « ${c.posture} »`)
+      if (c.tourne) sensAuTemps.push({ t: c.t, sens: sens = Math.sign(c.tourne) })
+      if ('marche' in c) {
+        const but = point(c.marche)[0], d = Math.abs(but - x)
+        if (!(c.fin > c.t && c.fin <= scene.duree)) faute(`marche de « ${a.qui} » : fin manquante ou hors de la scène`)
+        if (marches.length && c.t < marches.at(-1).fin) faute(`« ${a.qui} » : deux marches en même temps`)
+        const rythme = d / (PAS * e) / (c.fin - c.t)
+        if (rythme > 4) faute(`« ${a.qui} » devrait faire ${rythme.toFixed(1)} pas par seconde`)
+        sens = Math.sign(but - x) || sens
+        sensAuTemps.push({ t: c.t, sens })
+        marches.push({ t: c.t, fin: c.fin, x0: x, d, sens })
+        x = but
+      }
+    }
+    const mains = actions.filter(c => 'main' in c || 'lache' in c).map(c => ({ ...c, but: 'main' in c && c.main !== 'aiguille' ? point(c.main) : null }))
+    for (const m of mains) if (m.but && m.but[1] === null) faute(`main de « ${a.qui} » : il faut un point [x, y]`)
+    return { ...a, x: point(a.x)[0], e, apparence, actions, marches, mains, sensAuTemps }
+  })
+  const camera = (jeu.camera ?? []).map(c => {
+    instant(c)
+    const suivi = acteurs.findIndex(a => a.qui === c.x)
+    return { t: c.t, zoom: c.zoom ?? 1, y: c.y ?? null, suivi, x: suivi < 0 ? point(c.x)[0] : null }
+  })
+  if (camera.some(c => !(c.zoom >= 1))) faute('le zoom de la caméra ne descend pas sous 1')
+  if (!camera.length) faute('jeu.camera est vide')
+  const horloge = (jeu.horloge ?? []).map(h => ({ t: h.t, m: minutes(h.heure) }))
+  const lumiere = jeu.lumiere ?? [{ t: 0, niveau: 1 }]
+  return { scene, jeu, acteurs, camera, horloge, lumiere, decor }
+}
+
+// Trapèze : départ et arrêt progressifs, vitesse constante entre les deux.
+function avancee(m, t) {
+  const T = m.fin - m.t, r = Math.min(0.35, T / 3), u = Math.min(T, Math.max(0, t - m.t)), v = m.d / (T - r)
+  if (u < r) return v * u * u / (2 * r)
+  if (u > T - r) return m.d - v * (T - u) ** 2 / (2 * r)
+  return v * (u - r / 2)
+}
+
+const dernier = (liste, t) => liste.filter(c => c.t <= t).at(-1)
+
+function entreCles(cles, t, lire) {
+  const i = cles.findLastIndex(c => c.t <= t)
+  if (i < 0) return lire(cles[0])
+  if (i === cles.length - 1) return lire(cles[i])
+  const u = doux((t - cles[i].t) / (cles[i + 1].t - cles[i].t))
+  return lire(cles[i]).map((v, k) => melange(v, lire(cles[i + 1])[k], u))
+}
+
+/** Point de la grande aiguille là où une main peut la tenir. */
+export function aiguille(horloge, m) {
+  const a = m / 60 * 2 * Math.PI
+  return [horloge.x + Math.sin(a) * horloge.r * 0.2, horloge.y - Math.cos(a) * horloge.r * 0.2]
+}
+
+function acteur(a, t, p, heure) {
+  const m = dernier(a.marches, t)
+  const x0 = m?.x0 ?? a.x, d = m ? avancee(m, t) : 0
+  const arret = m ? Math.max(1 - doux((t - m.t) / 0.25), doux((t - m.fin) / 0.35)) : 1
+  // Mélange de la posture précédente vers la nouvelle.
+  const base = { incline: a.apparence.incline ?? 3, accroupi: 0, assis: 0, chute: 0 }
+  const complete = nom => ({ ...base, ...POSTURES[nom] })
+  const postures = [{ t: -9, posture: a.posture ?? 'debout' }, ...a.actions.filter(c => c.posture)]
+  const i = postures.findLastIndex(c => c.t <= t)
+  const de = complete(postures[Math.max(0, i - 1)].posture), vers = complete(postures[i].posture)
+  const q = doux((t - postures[i].t) / GESTE)
+  const corps = Object.fromEntries(Object.keys(base).map(k => [k, melange(de[k], vers[k], q)]))
+  // Main : on tend, on tient, on lâche ; deux gestes enchaînés passent d'un but à l'autre.
+  const j = a.mains.findLastIndex(c => c.t <= t)
+  let main = null, prise = 0
+  if (j >= 0) {
+    const but = c => c.main === 'aiguille' ? aiguille(p.decor.horloge, heure) : c.but
+    const c = a.mains[j], avant = a.mains[j - 1], u = doux((t - c.t) / GESTE)
+    if ('lache' in c) { if (avant && 'main' in avant) { main = but(avant); prise = 1 - u } }
+    else if (avant && 'main' in avant) { const b = but(avant), n = but(c); main = b.map((v, k) => melange(v, n[k], u)); prise = 1 }
+    else { main = but(c); prise = c.t === 0 ? 1 : u } // à 0, le geste est déjà fait
+  }
+  const s = dernier(a.actions.filter(c => 'salue' in c), t)
+  let bras = null
+  if (s) {
+    const k = doux((t - s.t) / 0.4) * (1 - doux((t - s.t - 1.4) / 0.4))
+    if (k > 0) bras = [[-15, -6], [melange(13, 95, k), melange(24, 165, k) + 16 * Math.sin((t - s.t) * 9) * k]]
+  }
+  const tient = dernier(a.actions.filter(c => 'tient' in c), t)
+  const sens = dernier(a.sensAuTemps, t).sens
+  const sol = p.decor.terrain, h = a.hauteur ?? 0
+  return {
+    qui: a.qui, accessoire: a.apparence.accessoire, tient: tient ? tient.tient : a.tient ?? null,
+    x: x0 + (m?.sens ?? sens) * d,
+    // Après un demi-tour sur place, la pose repart de la position atteinte.
+    pose: m && sens === m.sens
+      ? { x0, d, sens, arret, ...corps, bras, main, prise, echelle: a.e, terrain: x => sol(x) - h }
+      : { x0: x0 + (m?.sens ?? 1) * d, d: 0, sens, arret: 1, ...corps, bras, main, prise, echelle: a.e, terrain: x => sol(x) - h },
+  }
+}
+
+export function etat(p, t) {
+  const heure = p.horloge.length ? entreCles(p.horloge.map(h => ({ ...h })), t, h => [h.m])[0] : 600
+  const acteurs = p.acteurs.map(a => acteur(a, t, p, heure))
+  // Chaque repère de caméra est ramené dans le décor avant le mélange, le mouvement reste donc régulier.
+  const [x, y, zoom] = entreCles(p.camera, t, c => {
+    const l = LARGEUR / c.zoom, h = HAUTEUR / c.zoom
+    const x = Math.min(p.decor.l - l / 2, Math.max(l / 2, c.suivi < 0 ? c.x : acteurs[c.suivi].x))
+    // Sans hauteur imposée, le sol reste aux deux tiers de l'écran, au-dessus des sous-titres.
+    return [x, Math.min(HAUTEUR - h / 2, Math.max(h / 2, c.y ?? p.decor.terrain(x) - 0.15 * h)), c.zoom]
+  })
+  const l = p.lumiere.findLastIndex(c => c.t <= t), n = p.lumiere[Math.max(0, l)], avant = p.lumiere[Math.max(0, l - 1)]
+  const niveau = n.rampe ? melange(avant.niveau, n.niveau, borne((t - n.t) / n.rampe)) : n.niveau
+  return { heure, acteurs, camera: { x, y, zoom }, niveau }
+}
+
+/** Instants où un pied se pose, pour les bruits de pas. */
+export function pas(p) {
+  const L = []
+  for (const a of p.acteurs) for (const m of a.marches) {
+    let vus = 0
+    for (let t = m.t; t <= m.fin; t += 0.01) {
+      const n = Math.floor(avancee(m, t) / (PAS * a.e))
+      if (n > vus) { L.push(+t.toFixed(2)); vus = n }
+    }
+  }
+  return L.sort((a, b) => a - b)
+}

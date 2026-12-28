@@ -1,0 +1,42 @@
+{
+  "noms_reels": [],
+  "personnes_reconnaissables": false,
+  "faits": [
+    {
+      "id": "F1",
+      "texte": "Un inconnu entre la nuit dans une gare fermée pendant trois mois.",
+      "source": "Récit fictif, source.md",
+      "statut": "etabli"
+    },
+    {
+      "id": "F2",
+      "texte": "Rien n'est volé.",
+      "source": "Récit fictif, source.md",
+      "statut": "etabli"
+    },
+    {
+      "id": "F3",
+      "texte": "Deux gendarmes le surprennent.",
+      "source": "Récit fictif, source.md",
+      "statut": "etabli"
+    },
+    {
+      "id": "F4",
+      "texte": "C'est l'ancien horloger, il remet l'horloge à l'heure.",
+      "source": "Récit fictif, source.md",
+      "statut": "etabli"
+    },
+    {
+      "id": "F5",
+      "texte": "La gare lui confie une clé.",
+      "source": "Récit fictif, source.md",
+      "statut": "etabli"
+    },
+    {
+      "id": "F6",
+      "texte": "La clé est remise en main propre, devant l'horloge.",
+      "source": "",
+      "statut": "invente"
+    }
+  ]
+}

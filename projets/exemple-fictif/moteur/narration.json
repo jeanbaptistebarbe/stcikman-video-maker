@@ -1,0 +1,31 @@
+{
+  "voice": "fr-FR-YvesNeural",
+  "rate": "+0%",
+  "lines": [
+    {
+      "shot": 1,
+      "text": "Depuis trois mois, quelqu'un entre la nuit dans cette gare fermée.",
+      "caption": "Depuis trois mois, quelqu'un entre la nuit dans cette gare fermée."
+    },
+    {
+      "shot": 2,
+      "text": "La caisse est pleine. Rien ne manque. Jamais.",
+      "caption": "La caisse est pleine. Rien ne manque. Jamais."
+    },
+    {
+      "shot": 3,
+      "text": "Alors, une nuit, deux gendarmes l'attendent dans le noir.",
+      "caption": "Alors, une nuit, deux gendarmes l'attendent dans le noir."
+    },
+    {
+      "shot": 4,
+      "text": "Il ne vole rien. Il remet la grande horloge à l'heure.",
+      "caption": "Il ne vole rien. Il remet la grande horloge à l'heure."
+    },
+    {
+      "shot": 5,
+      "text": "Il l'avait réparée pendant quarante ans. La gare lui a rendu la clé.",
+      "caption": "Il l'avait réparée pendant quarante ans. La gare lui a rendu la clé."
+    }
+  ]
+}

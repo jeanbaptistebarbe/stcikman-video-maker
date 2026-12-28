@@ -1,0 +1,82 @@
+{
+  "pas-1": {
+    "fichier": "pas-1.ogg",
+    "licence": "CC0-1.0",
+    "credit": null
+  },
+  "pas-2": {
+    "fichier": "pas-2.ogg",
+    "licence": "CC0-1.0",
+    "credit": null
+  },
+  "pas-3": {
+    "fichier": "pas-3.ogg",
+    "licence": "CC0-1.0",
+    "credit": null
+  },
+  "pas-4": {
+    "fichier": "pas-4.ogg",
+    "licence": "CC0-1.0",
+    "credit": null
+  },
+  "serrure": {
+    "fichier": "serrure.wav",
+    "licence": "CC0-1.0",
+    "credit": null
+  },
+  "cles": {
+    "fichier": "cles.wav",
+    "licence": "CC0-1.0",
+    "credit": null
+  },
+  "clic": {
+    "fichier": "clic.ogg",
+    "licence": "CC0-1.0",
+    "credit": null
+  },
+  "grincement": {
+    "fichier": "grincement.ogg",
+    "licence": "CC0-1.0",
+    "credit": null
+  },
+  "tiroir-ouvre": {
+    "fichier": "tiroir-ouvre.ogg",
+    "licence": "CC0-1.0",
+    "credit": null
+  },
+  "tiroir-ferme": {
+    "fichier": "tiroir-ferme.ogg",
+    "licence": "CC0-1.0",
+    "credit": null
+  },
+  "pieces": {
+    "fichier": "pieces.ogg",
+    "licence": "CC0-1.0",
+    "credit": null
+  },
+  "cloche": {
+    "fichier": "cloche.ogg",
+    "licence": "CC0-1.0",
+    "credit": null
+  },
+  "pluie": {
+    "fichier": "pluie.ogg",
+    "licence": "CC0-1.0",
+    "credit": null
+  },
+  "tic": {
+    "fichier": "tic.ogg",
+    "licence": "CC0-1.0",
+    "credit": null
+  },
+  "musique-suspense": {
+    "fichier": "musique-suspense.mp3",
+    "licence": "CC-BY-4.0",
+    "credit": "\"Decisions\" Kevin MacLeod (incompetech.com)\nLicensed under Creative Commons: By Attribution 4.0 License\nhttp://creativecommons.org/licenses/by/4.0/\nSource: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100756\nLibrary copy: original MP3 unchanged. In a finished video, disclose actual edits/synchronization."
+  },
+  "musique-matin": {
+    "fichier": "musique-matin.mp3",
+    "licence": "CC-BY-4.0",
+    "credit": "\"Morning\" Kevin MacLeod (incompetech.com)\nLicensed under Creative Commons: By Attribution 4.0 License\nhttp://creativecommons.org/licenses/by/4.0/\nSource: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2300003\nLibrary copy: original MP3 unchanged. In a finished video, disclose actual edits/synchronization."
+  }
+}
