@@ -128,5 +128,20 @@
     "fichier": "vapeur.mp3",
     "licence": "CC0-1.0",
     "credit": null
+  },
+  "bourdon": {
+    "fichier": "bourdon.mp3",
+    "licence": "CC0-1.0",
+    "credit": null
+  },
+  "murmures": {
+    "fichier": "murmures.mp3",
+    "licence": "CC0-1.0",
+    "credit": null
+  },
+  "cri": {
+    "fichier": "cri.mp3",
+    "licence": "CC0-1.0",
+    "credit": null
   }
 }

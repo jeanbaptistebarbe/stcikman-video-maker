@@ -31,11 +31,11 @@ export function pli(a, b, l1, l2, cote) {
 
 /**
  * Pose de marche. x0 : départ ; d : distance déjà parcourue ; arret : 0 en marche, 1 pieds rassemblés.
- * incline : degrés vers l'avant ; accroupi, assis, chute : 0 à 1 ; main : point visé, atteint quand prise vaut 1.
+ * incline : degrés vers l'avant ; accroupi, assis, bas (assis à même le sol), chute : 0 à 1 ; main, gauche : point visé, atteint quand prise vaut 1.
  * Les appuis ne dépendent que de la distance, un pied posé ne glisse donc jamais.
  */
 export function pose({ x0, d = 0, sens = 1, arret = 0, terrain, echelle: e = 1, bras = null, incline = 5,
-  accroupi = 0, assis = 0, chute = 0, main = null, prise = 0 }) {
+  accroupi = 0, assis = 0, bas = 0, chute = 0, main = null, prise = 0, gauche = null, priseGauche = 0 }) {
   const cycle = 2 * PAS * e, x = x0 + sens * d
   const pieds = [0, 1].map(i => {
     const c = d / cycle + 0.5 + i / 2, n = floor(c), u = c - n
@@ -48,7 +48,7 @@ export function pose({ x0, d = 0, sens = 1, arret = 0, terrain, echelle: e = 1, 
       angle = melange(35, -18, q) * sin(PI * q)
     }
     // Rassemblement : seul un pied éloigné de sa place de repos se soulève.
-    const repos = x + sens * ((i ? 17 : -17) + 42 * assis) * e, ecart = min(1, Math.abs(repos - px) / (30 * e))
+    const repos = x + sens * ((i ? 17 : -17) + 42 * assis + 32 * bas) * e, ecart = min(1, Math.abs(repos - px) / (30 * e))
     lever = melange(lever, 0, arret) + 10 * e * sin(PI * arret) * ecart
     px = melange(px, repos, arret)
     return { p: [px, terrain(px) - CORPS.trait * e / 2 - lever], angle: angle * (1 - arret) }
@@ -56,19 +56,21 @@ export function pose({ x0, d = 0, sens = 1, arret = 0, terrain, echelle: e = 1, 
   const jambe = (CORPS.cuisse + CORPS.tibia) * e
   const haut = min(...pieds.map(({ p }) => sqrt(max(1, (jambe * melange(0.985, 0.998, arret)) ** 2 - (p[0] - x) ** 2)) - p[1]))
   const debout = -haut + 46 * accroupi * e
-  const hanche = [x, melange(debout, terrain(x) - 62 * e, assis)]
+  const hanche = [x, melange(debout, terrain(x) - melange(62, 13, bas) * e, assis)]
   const vers = (p, l, deg) => [p[0] + sens * l * e * sin(deg * PI / 180), p[1] + l * e * cos(deg * PI / 180)]
   const penche = incline + 22 * accroupi
   const epaule = vers(hanche, CORPS.tronc, 180 - penche), tete = vers(epaule, CORPS.cou, 180 - penche)
   const balance = 32 * cos(2 * PI * (d / cycle + 0.5)) * (1 - arret) // bras opposés aux jambes
   const angles = bras ?? [[-balance - 15 * arret, -balance + melange(20, -6, arret)], [balance + 13 * arret, balance + melange(20, 24, arret)]]
-  const membres = angles.map(([a, b]) => { const c = vers(epaule, CORPS.bras, a); return [epaule, c, vers(c, CORPS.avant, b)] })
-  if (main && prise > 0) {
-    const repos = membres[1][2], portee = (CORPS.bras + CORPS.avant) * e * 0.995
-    let but = [melange(repos[0], main[0], prise), melange(repos[1], main[1], prise)]
+  // Assis par terre, les mains reposent sur les genoux au lieu de traverser le sol.
+  const poses = angles.map((v, i) => v.map((w, k) => melange(w, [[38, 72], [48, 84]][i][k], bas)))
+  const membres = poses.map(([a, b]) => { const c = vers(epaule, CORPS.bras, a); return [epaule, c, vers(c, CORPS.avant, b)] })
+  for (const [i, vise, p] of [[1, main, prise], [0, gauche, priseGauche]]) if (vise && p > 0) {
+    const repos = membres[i][2], portee = (CORPS.bras + CORPS.avant) * e * 0.995
+    let but = [melange(repos[0], vise[0], p), melange(repos[1], vise[1], p)]
     const loin = hypot(but[0] - epaule[0], but[1] - epaule[1])
-    if (loin > portee) but = epaule.map((v, i) => v + (but[i] - v) * portee / loin)
-    membres[1] = [epaule, pli(epaule, but, CORPS.bras * e, CORPS.avant * e, -sens), but]
+    if (loin > portee) but = epaule.map((v, k) => v + (but[k] - v) * portee / loin)
+    membres[i] = [epaule, pli(epaule, but, CORPS.bras * e, CORPS.avant * e, -sens), but]
   }
   // Chute en arrière : toute la silhouette pivote autour des pieds.
   const pivot = [x - sens * 17 * e, terrain(x) - CORPS.trait * e / 2], w = -sens * chute * PI / 2

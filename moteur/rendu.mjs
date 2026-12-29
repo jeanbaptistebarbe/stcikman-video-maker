@@ -85,7 +85,7 @@ function dessinerPlan(c, p, t, plan, voix) {
   const vus = e.acteurs.filter(a => a.visible), libres = vus.filter(a => a.vue), poses = vus.filter(a => !a.vue).map(a => ({ ...a, pose: pose(a.pose) }))
   // La lampe révèle le décor dans un rond net : ni flou ni halo.
   for (const a of poses) if (a.tient === 'lampe') {
-    const [mx, my] = a.pose.bras[1][2], cx = mx + a.pose.sens * 330, cy = my + 90
+    const [mx, my] = a.pose.bras[1][2], [vx, vy] = a.vise ?? [330, 90], cx = mx + a.pose.sens * vx, cy = my + vy
     c.save(); c.beginPath(); c.arc(cx, cy, 215, 0, 2 * Math.PI); c.clip()
     c.fillStyle = '#000000'; c.fillRect(cx - 215, cy - 215, 430, 430); fond(1); c.restore()
   }

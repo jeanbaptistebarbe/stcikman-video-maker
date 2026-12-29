@@ -1,6 +1,7 @@
 // node --test tests/test_scene.mjs
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { pose } from '../moteur/bonhomme.mjs'
 import { corps } from '../moteur/plans.mjs'
 import { etat, pas, preparer } from '../moteur/scene.mjs'
 
@@ -98,3 +99,15 @@ for (const [nom, faire, motif] of [
 ]) test(`refus : ${nom}`, () => assert.throws(faire, motif))
 
 test('refus : fenêtre absente du décor', () => assert.throws(() => monter({ fenetres: [{ n: 3, eteint: 1 }] }), /fenêtre 3 inconnue/))
+
+test('reculer garde le visage devant soi, et le bras gauche obéit seul', () => {
+  const p = seul({ sens: 1, actions: [{ t: 1, marche: 800, fin: 3, recule: true }, { t: 4, gauche: [900, 1000] }] }), a = etat(p, 5.5).acteurs[0]
+  assert.ok(Math.abs(a.x - 800) < 1e-6); assert.equal(a.pose.sens, 1); assert.equal(a.pose.priseGauche, 1); assert.equal(a.pose.prise, 0)
+  const q = pose(a.pose).bras[0][2]; assert.ok(Math.hypot(q[0] - 900, q[1] - 1000) < 1)
+  assert.throws(() => seul({ sens: 1, actions: [{ t: 1, marche: 1200, fin: 3, recule: true }] }), /recule vers l'avant/)
+})
+
+test('assis à même le sol, le bassin touche presque terre', () => {
+  const a = etat(seul({ posture: 'assis-sol' }), 1).acteurs[0]
+  assert.ok(1275 - pose(a.pose).hanche[1] < 40)
+})

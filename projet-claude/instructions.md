@@ -13,7 +13,7 @@ Une gravure blanche sur fond noir, verticale (9:16), avec des bonshommes bâtons
 
 **Ce qu'ils font sans rien ajouter au moteur**
 - marcher, s'arrêter, se retourner, saluer, tendre la main vers un point, lâcher
-- se tenir debout, voûté, penché, accroupi, assis, assis voûté ; tomber
+- se tenir debout, voûté, penché, accroupi, assis, assis voûté, assis par terre, renversé en arrière ; tomber ; reculer sans se retourner
 - tenir une lampe, une clé, une lettre, un sac, une valise, une baguette
 - monter un escabeau, ouvrir un tiroir, prendre un escalier ou une estrade du décor
 - rester une ombre au contour blanc, puis se révéler

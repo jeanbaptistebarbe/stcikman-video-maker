@@ -6,9 +6,10 @@ export const ECHELLE = 1.9 // taille des personnages dans un décor de 1920 de h
 export const [LARGEUR, HAUTEUR] = [1080, 1920]
 const POSTURES = {
   debout: {}, voute: { incline: 20 }, penche: { incline: 32 },
-  accroupi: { accroupi: 1 }, assis: { assis: 1 }, 'assis-voute': { assis: 1, incline: 30 }, tombe: { chute: 1 },
+  accroupi: { accroupi: 1 }, assis: { assis: 1 }, 'assis-voute': { assis: 1, incline: 30 },
+  'assis-sol': { assis: 1, bas: 1 }, 'assis-sol-voute': { assis: 1, bas: 1, incline: 34 }, renverse: { incline: -16 }, tombe: { chute: 1 },
 }
-const ACTIONS = ['marche', 'tourne', 'posture', 'main', 'lache', 'tient', 'salue', 'revele']
+const ACTIONS = ['marche', 'tourne', 'posture', 'main', 'lache', 'gauche', 'lacheGauche', 'tient', 'salue', 'revele']
 // Ce que chaque angle sait jouer, en dehors du profil qui sait tout.
 const PERMIS = { dessus: ['marche', 'tourne', 'revele'], dos: ['marche', 'revele'], insert: ['main', 'lache', 'revele'] }
 const GESTE = 0.45 // secondes pour prendre une posture ou tendre la main
@@ -61,7 +62,7 @@ export function preparer(scene, plan, decor) {
     const marches = [], sensAuTemps = [{ t: 0, sens }]
     for (const c of actions) {
       instant(c)
-      const noms = Object.keys(c).filter(k => k !== 't' && k !== 'fin')
+      const noms = Object.keys(c).filter(k => !['t', 'fin', 'recule'].includes(k))
       if (noms.length !== 1 || !ACTIONS.includes(noms[0])) faute(`action non comprise : ${JSON.stringify(c)}`)
       if (c.posture && !POSTURES[c.posture]) faute(`posture inconnue « ${c.posture} »`)
       if (c.tourne) sensAuTemps.push({ t: c.t, sens: sens = Math.sign(c.tourne) })
@@ -71,15 +72,17 @@ export function preparer(scene, plan, decor) {
         if (marches.length && c.t < marches.at(-1).fin) faute(`« ${a.qui} » : deux marches en même temps`)
         const rythme = d / (PAS * e) / (c.fin - c.t)
         if (rythme > 4) faute(`« ${a.qui} » devrait faire ${rythme.toFixed(1)} pas par seconde`)
-        sens = Math.sign(but - x) || sens
+        if (c.recule) { if (Math.sign(but - x) === sens) faute(`« ${a.qui} » recule vers l'avant`) } else sens = Math.sign(but - x) || sens
         sensAuTemps.push({ t: c.t, sens })
-        marches.push({ t: c.t, fin: c.fin, x0: x, d, sens })
+        marches.push({ t: c.t, fin: c.fin, x0: x, d, sens, recule: !!c.recule })
         x = but
       }
     }
     const mains = actions.filter(c => 'main' in c || 'lache' in c).map(c => ({ ...c, but: 'main' in c && c.main !== 'aiguille' ? point(c.main) : null }))
     for (const m of mains) if (m.but && m.but[1] === null) faute(`main de « ${a.qui} » : il faut un point [x, y]`)
-    return { ...a, x: point(a.x)[0], e, apparence, actions, marches, mains, sensAuTemps }
+    const gauches = actions.filter(c => 'gauche' in c || 'lacheGauche' in c).map(c => 'gauche' in c ? { t: c.t, main: true, but: point(c.gauche) } : { t: c.t, lache: true })
+    for (const m of gauches) if (m.but && m.but[1] === null) faute(`main gauche de « ${a.qui} » : il faut un point [x, y]`)
+    return { ...a, x: point(a.x)[0], e, apparence, actions, marches, mains, gauches, sensAuTemps }
   })
   // Hors du profil, un personnage se place et se déplace librement sur le sol : points [x, y].
   function parcours(a, vue, e, actions) {
@@ -183,10 +186,10 @@ const vu = (a, t) => !a.visible || (t >= a.visible[0] && t < a.visible[1])
 const cache = (a, t) => !!a.ombre && !a.actions.some(c => c.revele && c.t <= t)
 
 /** Main : on tend, on tient, on lâche ; deux gestes enchaînés passent d'un but à l'autre. */
-function geste(a, t, but) {
-  const j = a.mains.findLastIndex(c => c.t <= t)
+function geste(a, t, but, mains = a.mains) {
+  const j = mains.findLastIndex(c => c.t <= t)
   if (j < 0) return [null, 0]
-  const c = a.mains[j], avant = a.mains[j - 1], u = doux((t - c.t) / GESTE)
+  const c = mains[j], avant = mains[j - 1], u = doux((t - c.t) / GESTE)
   if ('lache' in c) return avant && 'main' in avant ? [but(avant), 1 - u] : [null, 0]
   if (avant && 'main' in avant) { const b = but(avant), n = but(c); return [b.map((v, k) => melange(v, n[k], u)), 1] }
   return [but(c), c.t === 0 ? 1 : u] // à 0, le geste est déjà fait
@@ -205,10 +208,10 @@ function acteurLibre(a, t) {
 function acteur(a, t, p, heure) {
   if (a.vue && a.vue !== 'profil') return acteurLibre(a, t)
   const m = dernier(a.marches, t)
-  const x0 = m?.x0 ?? a.x, d = m ? avancee(m, t) : 0
+  const x0 = m?.x0 ?? a.x, d = m ? avancee(m, t) * (m.recule ? -1 : 1) : 0
   const arret = repos(m, t)
   // Mélange de la posture précédente vers la nouvelle.
-  const base = { incline: a.apparence.incline ?? 3, accroupi: 0, assis: 0, chute: 0 }
+  const base = { incline: a.apparence.incline ?? 3, accroupi: 0, assis: 0, bas: 0, chute: 0 }
   const complete = nom => ({ ...base, ...POSTURES[nom] })
   const postures = [{ t: -9, posture: a.posture ?? 'debout' }, ...a.actions.filter(c => c.posture)]
   const i = postures.findLastIndex(c => c.t <= t)
@@ -216,6 +219,7 @@ function acteur(a, t, p, heure) {
   const q = doux((t - postures[i].t) / GESTE)
   const corps = Object.fromEntries(Object.keys(base).map(k => [k, melange(de[k], vers[k], q)]))
   const [main, prise] = geste(a, t, c => c.main === 'aiguille' ? aiguille(p.decor.horloge, heure) : c.but)
+  const [gauche, priseGauche] = geste(a, t, c => c.but, a.gauches)
   const s = dernier(a.actions.filter(c => 'salue' in c), t)
   let bras = null
   if (s) {
@@ -227,12 +231,12 @@ function acteur(a, t, p, heure) {
   const sol = a.sol ? p.decor.sols[a.sol] : p.decor.terrain, h = a.hauteur ?? 0
   return {
     qui: a.qui, visible: vu(a, t), accessoire: a.accessoire !== undefined ? a.accessoire : a.apparence.accessoire,
-    ombre: cache(a, t), tient: tient ? tient.tient : a.tient ?? null,
+    ombre: cache(a, t), tient: tient ? tient.tient : a.tient ?? null, vise: a.vise,
     x: x0 + (m?.sens ?? sens) * d,
     // Après un demi-tour sur place, la pose repart de la position atteinte.
     pose: m && sens === m.sens
-      ? { x0, d, sens, arret, ...corps, bras, main, prise, echelle: a.e, terrain: x => sol(x) - h }
-      : { x0: x0 + (m?.sens ?? 1) * d, d: 0, sens, arret: 1, ...corps, bras, main, prise, echelle: a.e, terrain: x => sol(x) - h },
+      ? { x0, d, sens, arret, ...corps, bras, main, prise, gauche, priseGauche, echelle: a.e, terrain: x => sol(x) - h }
+      : { x0: x0 + (m?.sens ?? 1) * d, d: 0, sens, arret: 1, ...corps, bras, main, prise, gauche, priseGauche, echelle: a.e, terrain: x => sol(x) - h },
   }
 }
 
