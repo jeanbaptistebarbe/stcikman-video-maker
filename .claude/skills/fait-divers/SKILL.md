@@ -50,7 +50,7 @@ Relis ensuite la narration seule, d'une traite : elle doit se comprendre sans im
 
 ## 4. Le film
 
-1. **Décors.** `python3 outils/scenes.py moteur <film>` écrit `moteur/decors.md`, une demande d'image par lieu. **Arrêt : l'utilisateur les colle dans ChatGPT et enregistre les images** dans `projets/<film>/decors/<lieu>.png`. Regarde chaque image, puis écris sa fiche `<lieu>.json`.
+1. **Décors.** Tu les dessines toi-même, par code, en lignes blanches sur noir : aucune image générée ailleurs, rien à demander à l'utilisateur. Un script `projets/<film>/decors/<lieu>.mjs` par lieu, selon [decors.md](references/decors.md). `python3 outils/scenes.py moteur <film>` écrit les fiches de lecture dans `moteur/`.
 2. **Mise en scène.** Remplis `jeu` dans chaque scène, selon [mise-en-scene.md](references/mise-en-scene.md).
 3. **Voix.** `.venv/bin/python outils/voix.py <film>`. Le texte part chez Microsoft.
 4. **Contrôle.** `node moteur/rendu.mjs <film> --image S03@2.5` donne une image. Regarde le début, le geste clé et la fin de chaque scène avant de rendre : visage de profil, main qui touche bien l'objet, rien d'important caché, sous-titres lisibles.

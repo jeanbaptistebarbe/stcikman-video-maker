@@ -208,25 +208,6 @@ def lire_style(racine):
     return entete["statut"] == "defini", entete["moteur"], m[2].strip()
 
 
-def decors(lieux):
-    """Une demande d'image par lieu, à coller dans ChatGPT avec l'image de référence."""
-    L = ["# Décors à générer", "",
-         "Une image par lieu, réutilisée dans toutes ses scènes. Joindre `references/style-reference.webp` "
-         "et enregistrer le résultat dans `projets/<film>/decors/<lieu>.png`."]
-    for nom, description in lieux.items():
-        L += ["", f"## {nom}", "", "```text",
-              "Crée un décor en grand format paysage 3:2, dans le style de l'image jointe, sans son personnage rouge.",
-              f"Lieu : {description}",
-              "Style : carte à gratter réaliste, uniquement des lignes blanches sur fond noir absolu, contours fins, "
-              "microdétails, hachures croisées. Proportions, textures et perspective photoréalistes. Ombre et lumière "
-              "rendues seulement par la densité des traits. Ciel et zones vides entièrement noirs.",
-              "Composition : vue latérale de jeu vidéo 2D, un sol continu et dégagé qui traverse toute la largeur dans "
-              "le tiers inférieur, du noir derrière la zone où marcheront les personnages.",
-              "Une horloge éventuelle a un cadran sans aiguilles : elles sont animées ensuite.",
-              "Interdit : personnage, animal, silhouette, texte, cadre, bordure, couleur, dégradé, flou.", "```"]
-    return "\n".join(L) + "\n"
-
-
 def exporter(racine, film, brouillon=False):
     err, _ = verifier(racine, film)
     if err:
@@ -263,8 +244,6 @@ def exporter(racine, film, brouillon=False):
         debut = fin
     sortie = d / "moteur"
     sortie.mkdir(exist_ok=True)
-    utilises = list(dict.fromkeys(s["lieu"] for s in scenes))
-    (sortie / "decors.md").write_text(decors({k: plan["lieux"][k] for k in utilises}), encoding="utf-8")
     # Une ligne vide entre les champs, sinon Markdown les colle.
     texte = "\n".join(L).replace("\n**", "\n\n**")
     (sortie / "instructions.md").write_text(re.sub(r"\n{3,}", "\n\n", texte) + "\n", encoding="utf-8")

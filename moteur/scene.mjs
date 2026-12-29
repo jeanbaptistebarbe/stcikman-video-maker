@@ -1,5 +1,5 @@
 // Lit la mise en scène (champ `jeu`) et donne l'état du plan à l'instant t. Aucun dessin ici.
-import { PAS, borne, doux, melange } from './bonhomme.mjs'
+import { PAS, borne, doux, melange, pose } from './bonhomme.mjs'
 
 export const ECHELLE = 1.9 // taille des personnages dans un décor de 1920 de haut
 export const [LARGEUR, HAUTEUR] = [1080, 1920]
@@ -7,7 +7,7 @@ const POSTURES = {
   debout: {}, voute: { incline: 20 }, penche: { incline: 32 },
   accroupi: { accroupi: 1 }, assis: { assis: 1 }, tombe: { chute: 1 },
 }
-const ACTIONS = ['marche', 'tourne', 'posture', 'main', 'lache', 'tient', 'salue']
+const ACTIONS = ['marche', 'tourne', 'posture', 'main', 'lache', 'tient', 'salue', 'revele']
 const GESTE = 0.45 // secondes pour prendre une posture ou tendre la main
 
 export class Erreur extends Error {}
@@ -70,8 +70,29 @@ export function preparer(scene, plan, decor) {
   if (camera.some(c => !(c.zoom >= 1))) faute('le zoom de la caméra ne descend pas sous 1')
   if (!camera.length) faute('jeu.camera est vide')
   const horloge = (jeu.horloge ?? []).map(h => ({ t: h.t, m: minutes(h.heure) }))
+  const nf = decor.fenetres?.length ?? 0
+  for (const f of jeu.fenetres ?? []) {
+    if (!(Number.isInteger(f.n) && f.n >= 0 && f.n < nf)) faute(`fenêtre ${f.n} inconnue, le décor en a ${nf}`)
+    if (f.eteint !== undefined) instant({ t: f.eteint })
+  }
   const lumiere = jeu.lumiere ?? [{ t: 0, niveau: 1 }]
-  return { scene, jeu, acteurs, camera, horloge, lumiere, decor }
+  return { scene, jeu, foule: jeu.foule ? foule(jeu.foule) : [], acteurs, camera, horloge, lumiere, decor }
+}
+
+/** Silhouettes immobiles, en rangs jusqu'à l'horizon. Elles apparaissent du centre vers les bords, de plus en plus vite. */
+function foule({ debut = 1, fin = 5, rangs = 9 }) {
+  let g = 5
+  const alea = () => (g = (g * 16807) % 2147483647) / 2147483647, L = []
+  for (let r = 0; r < rangs; r++) {
+    const y = 620 + 700 * 0.8 ** (rangs - 1 - r), e = (y - 620) / 440
+    for (let x = 1440 - Math.ceil(1500 / (190 * e)) * 190 * e + (r % 2 ? 0 : 95 * e) * (r < rangs - 1); x < 2940; x += 190 * e) {
+      const premier = r === rangs - 1 && Math.abs(x - 1440) < 1
+      const d = premier ? -1 : Math.hypot(x - 1440, (y - 1320) * 1.6) * (0.6 + 0.8 * alea())
+      L.push({ d, y, pose: pose({ x0: x + (premier ? 0 : (alea() - 0.5) * 50 * e), sens: premier || alea() < 0.5 ? 1 : -1, arret: 1, incline: 2 + alea() * 6, echelle: e * (0.92 + alea() * 0.14), terrain: () => y, bras: [[-15, -6], [13, 24]] }) })
+    }
+  }
+  L.sort((a, b) => a.d - b.d).forEach((s, i) => { s.t = i ? debut + (fin - debut) * Math.sqrt(i / L.length) : 0 })
+  return L.sort((a, b) => a.y - b.y)
 }
 
 // Trapèze : départ et arrêt progressifs, vitesse constante entre les deux.
@@ -130,7 +151,8 @@ function acteur(a, t, p, heure) {
   const sens = dernier(a.sensAuTemps, t).sens
   const sol = p.decor.terrain, h = a.hauteur ?? 0
   return {
-    qui: a.qui, accessoire: a.apparence.accessoire, tient: tient ? tient.tient : a.tient ?? null,
+    qui: a.qui, accessoire: a.accessoire !== undefined ? a.accessoire : a.apparence.accessoire,
+    ombre: !!a.ombre && !a.actions.some(c => c.revele && c.t <= t), tient: tient ? tient.tient : a.tient ?? null,
     x: x0 + (m?.sens ?? sens) * d,
     // Après un demi-tour sur place, la pose repart de la position atteinte.
     pose: m && sens === m.sens

@@ -12,7 +12,7 @@ Exemple complet : `projets/exemple-fictif/`.
 
 **film** : `titre`, `format` (`9:16`, `16:9`, `1:1`), `duree_cible` en secondes, `voix` (nom Edge TTS), `angle`, `mention`, `personnage_suivi` (identifiant du personnage rouge).
 
-**personnages** et **lieux** : `{identifiant: description}`. La description est fixe et complète, car elle est recopiée dans chaque scène : c'est elle qui garde le même personnage et le même décor. Pour un personnage : taille, posture, démarche, un accessoire en silhouette au plus ; pas de couleur, elle est déduite de `personnage_suivi`. Pour un lieu : vue de côté, sol où l'on marche, disposition (gauche, droite, fond), objets, source de lumière. L'heure et la météo vont dans `moment`.
+**personnages** et **lieux** : `{identifiant: description}`. La description est fixe et complète, car elle est recopiée dans chaque scène : c'est elle qui garde le même personnage et le même décor. Pour un personnage : taille, posture, démarche, un accessoire en silhouette au plus ; pas de couleur, elle est déduite de `personnage_suivi`. Pour un lieu : vue de côté, sol où l'on marche, disposition (gauche, droite, fond), objets, source de lumière. L'heure et la météo vont dans `moment`. Le lieu `noir` est réservé : fond vide, aucune image à fournir.
 
 **scenes**, dans l'ordre :
 

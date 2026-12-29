@@ -54,13 +54,29 @@ export const TENUS = {
     }
   },
   lettre(c) { plein(c, [[-6, -24], [58, -24], [58, 18], [-6, 18]], 4); trace(c, [[-6, -24], [26, 0], [58, -24]]); c.stroke() },
+  valise(c) {
+    c.lineWidth = 5; c.strokeRect(-16, 0, 32, 16)
+    plein(c, [[-56, 16], [56, 16], [56, 92], [-56, 92]], 4)
+    for (const x of [-34, 34]) { trace(c, [[x, 16], [x, 92]]); c.stroke() }
+  },
   sac(c) { c.lineWidth = 5; c.beginPath(); c.arc(0, 14, 16, PI, 0); c.stroke(); plein(c, [[-38, 14], [38, 14], [46, 84], [-46, 84]], 4) },
 }
 
 export function tenir(c, nom, pose) {
   const [x, y] = pose.bras[1][2]
-  c.save(); c.translate(x, y); c.scale(pose.sens, 1); c.strokeStyle = '#FFFFFF'; c.lineJoin = 'round'
+  c.save(); c.translate(x, y); c.scale(pose.sens * pose.e / 1.9, pose.e / 1.9); c.strokeStyle = '#FFFFFF'; c.lineJoin = 'round'
   TENUS[nom](c); c.restore()
+}
+
+/** Fenêtre éclairée : lignes serrées, croisillons sombres. */
+export function fenetre(c, [x0, y0, x1, y1]) {
+  c.fillStyle = '#000000'; c.fillRect(x0, y0, x1 - x0, y1 - y0)
+  c.strokeStyle = '#FFFFFF'; c.lineWidth = 4.5; c.beginPath()
+  for (let y = y0 + 5; y < y1 - 2; y += 7) { c.moveTo(x0 + 4, y); c.lineTo(x1 - 4, y) }
+  c.stroke()
+  c.fillStyle = '#000000'; c.fillRect((x0 + x1) / 2 - 5, y0, 10, y1 - y0)
+  for (const k of [1 / 3, 2 / 3]) c.fillRect(x0, y0 + (y1 - y0) * k - 4, x1 - x0, 8)
+  c.lineWidth = 4; c.strokeRect(x0, y0, x1 - x0, y1 - y0)
 }
 
 export function pluie(c, t, x0, x1, h) {

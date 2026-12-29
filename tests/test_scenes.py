@@ -128,7 +128,7 @@ class Export(unittest.TestCase):
         self.assertIn("Personnage horloger (ROUGE #FF0000, suivi)", t)
         self.assertIn("Personnage cheffe (BLANC #FFFFFF)", t)
         self.assertEqual(t.count("(ROUGE"), 3)
-        self.assertIn(plan["lieux"]["hall"], (self.d / "moteur/decors.md").read_text(encoding="utf-8"))
+        self.assertIn(plan["lieux"]["hall"], t)
         for s in plan["scenes"]:
             self.assertIn(s["instructions"], t)
         n = json.loads((self.d / "moteur/narration.json").read_text(encoding="utf-8"))

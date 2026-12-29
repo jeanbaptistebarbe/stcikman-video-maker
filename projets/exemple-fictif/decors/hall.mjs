@@ -1,4 +1,4 @@
-// Décor provisoire du hall, gravé par code en attendant une image de ChatGPT.
+// Décor du hall de gare, gravé par code.
 import { writeFileSync } from 'node:fs'
 import { createCanvas } from '@napi-rs/canvas'
 

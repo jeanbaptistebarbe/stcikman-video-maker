@@ -78,5 +78,20 @@
     "fichier": "musique-matin.mp3",
     "licence": "CC-BY-4.0",
     "credit": "\"Morning\" Kevin MacLeod (incompetech.com)\nLicensed under Creative Commons: By Attribution 4.0 License\nhttp://creativecommons.org/licenses/by/4.0/\nSource: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2300003\nLibrary copy: original MP3 unchanged. In a finished video, disclose actual edits/synchronization."
+  },
+  "papier": {
+    "fichier": "papier.wav",
+    "licence": "CC0-1.0",
+    "credit": null
+  },
+  "route": {
+    "fichier": "route.ogg",
+    "licence": "CC0-1.0",
+    "credit": null
+  },
+  "ventilation": {
+    "fichier": "ventilation.mp3",
+    "licence": "CC0-1.0",
+    "credit": null
   }
 }

@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createCanvas, loadImage } from '@napi-rs/canvas'
 import { BLANC, ROUGE, dessiner, pose, sol } from './bonhomme.mjs'
-import { POSES, TENUS, horloge, pluie, tenir } from './objets.mjs'
+import { POSES, TENUS, fenetre, horloge, pluie, tenir } from './objets.mjs'
 import { Erreur, HAUTEUR, LARGEUR, etat, pas, preparer } from './scene.mjs'
 
 const RACINE = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -18,6 +18,11 @@ const lire = f => JSON.parse(readFileSync(f, 'utf8'))
 
 /** Décor au format de travail : 1920 de haut, coordonnées de la fiche adaptées. */
 async function chargerDecor(dossier, nom) {
+  if (nom === 'noir') { // lieu réservé : fond vide, sans image
+    const toile = createCanvas(2880, H), c = toile.getContext('2d')
+    c.fillStyle = '#000000'; c.fillRect(0, 0, 2880, H)
+    return { image: toile, l: 2880, terrain: sol([[0, 1275], [2880, 1275]]), reperes: {}, vitres: [] }
+  }
   const fiche = join(dossier, 'decors', `${nom}.json`), png = join(dossier, 'decors', `${nom}.png`)
   for (const f of [fiche, png]) if (!existsSync(f)) throw new Erreur(`décor « ${nom} » : ${f} manquant`)
   const d = lire(fiche), img = await loadImage(png), e = H / img.height
@@ -38,7 +43,7 @@ async function chargerDecor(dossier, nom) {
     image: toile, l: toile.width, echelle: d.echelle, terrain: sol(d.sol.map(m)), solPlat: d.sol.map(m),
     reperes: Object.fromEntries(Object.entries(d.reperes ?? {}).map(([k, v]) => [k, m(v)])),
     horloge: d.horloge && { x: d.horloge.x * e, y: d.horloge.y * e, r: d.horloge.r * e },
-    vitres: (d.vitres ?? []).map(m),
+    vitres: (d.vitres ?? []).map(m), fenetres: (d.fenetres ?? []).map(m),
   }
 }
 
@@ -80,6 +85,8 @@ function dessinerPlan(c, p, t, plan, voix) {
     c.save(); c.beginPath(); c.arc(cx, cy, 215, 0, 2 * Math.PI); c.clip()
     c.fillStyle = '#000000'; c.fillRect(cx - 215, cy - 215, 430, 430); fond(1); c.restore()
   }
+  for (const f of p.jeu.fenetres ?? []) if (f.eteint === undefined || t < f.eteint) fenetre(c, decor.fenetres[f.n])
+  for (const s of p.foule) if (t >= s.t) dessiner(c, s.pose, BLANC)
   c.save(); c.globalAlpha = Math.max(0.25, e.niveau)
   for (const o of p.jeu.objets ?? []) {
     const r = typeof o.place === 'string' ? decor.reperes[o.place] : o.place
@@ -87,14 +94,14 @@ function dessinerPlan(c, p, t, plan, voix) {
   }
   c.restore()
   poses.sort((a, b) => (a.qui === plan.film.personnage_suivi) - (b.qui === plan.film.personnage_suivi))
-  for (const a of poses) dessiner(c, a.pose, a.qui === plan.film.personnage_suivi ? ROUGE : BLANC, a.accessoire)
+  for (const a of poses) dessiner(c, a.pose, a.qui === plan.film.personnage_suivi ? ROUGE : BLANC, a.accessoire, a.ombre)
   for (const a of poses) if (a.tient) tenir(c, a.tient, a.pose)
 
   c.setTransform(1, 0, 0, 1, 0, 0)
   const { duree, texte_ecran: titre } = p.scene, { ouverture = 0, fermeture = 0 } = p.jeu
   const noir = Math.max(ouverture ? 1 - t / ouverture : 0, fermeture ? 1 - (duree - t) / fermeture : 0)
   if (noir > 0) { c.globalAlpha = Math.min(1, noir); c.fillStyle = '#000000'; c.fillRect(0, 0, L, H); c.globalAlpha = 1 }
-  if (titre) texte(c, titre, 250, 44, 500)
+  if (titre) texte(c, titre, 230, titre.length > 40 ? 36 : 44, 500)
   const s = voix?.sous_titres.find(g => t >= g.t + VOIX && t < g.fin + VOIX)
   if (s) texte(c, s.texte, 1470, 68, 700)
 }

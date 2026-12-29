@@ -19,20 +19,27 @@ def lettres(t):
 
 def sous_titres(texte, mots):
     """Regroupe le texte d'origine, ponctuation comprise, sur les mots minutés par la voix."""
-    jetons, i = [], 0
+    # La voix regroupe parfois plusieurs mots (« 16 h 10 », « 1 750 signalements ») et en coupe d'autres :
+    # on avance des deux côtés jusqu'à retomber sur le même nombre de lettres.
+    jetons, i, ecart = [], 0, 0
     for brut in texte.split():
-        if not lettres(brut):  # ponctuation isolée : « ? », « : »
-            if jetons:
-                jetons[-1]["texte"] += "\u00a0" + brut
+        n = lettres(brut)
+        if not n and jetons:  # ponctuation isolée : « ? », « : »
+            jetons[-1]["texte"] += "\u00a0" + brut
             continue
-        if i >= len(mots):
-            raise ValueError(f"mot sans minutage : {brut}")
-        debut, vu = mots[i]["t"], 0
-        while i < len(mots) and vu < lettres(brut):
-            vu += lettres(mots[i]["mot"])
-            fin = mots[i]["fin"]
+        if ecart > 0:
+            jetons[-1]["texte"] += "\u00a0" + brut
+        else:
+            if n and i >= len(mots):
+                raise ValueError(f"mot sans minutage : {brut}")
+            jetons.append({"texte": brut, "t": mots[i]["t"], "fin": mots[i]["fin"]})
+        ecart -= n
+        while ecart < 0 and i < len(mots):
+            ecart += lettres(mots[i]["mot"])
+            jetons[-1]["fin"] = mots[i]["fin"]
             i += 1
-        jetons.append({"texte": brut, "t": debut, "fin": fin})
+    if ecart or i < len(mots):
+        raise ValueError("la voix et le texte ne correspondent pas")
     groupes = []
     for j in jetons:
         g = groupes[-1] if groupes else None

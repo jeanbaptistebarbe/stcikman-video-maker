@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { etat, pas, preparer } from '../moteur/scene.mjs'
 
-const decor = { l: 2880, terrain: () => 1275, reperes: { porte: 2500, bouton: [900, 940] }, horloge: { x: 1440, y: 470, r: 230 } }
+const decor = { l: 2880, terrain: () => 1275, reperes: { porte: 2500, bouton: [900, 940] }, horloge: { x: 1440, y: 470, r: 230 }, fenetres: [[0, 0, 100, 200]] }
 const monter = (jeu, duree = 6) => preparer({ id: 'S01', duree, personnages: ['a', 'b'], jeu: { camera: [{ t: 0, x: 1440 }], ...jeu } }, {}, decor)
 const seul = (a, reste) => monter({ acteurs: [{ qui: 'a', x: 1000, ...a }], ...reste })
 
@@ -41,3 +41,17 @@ for (const [nom, a, motif] of [
   ['instant hors scène', { actions: [{ t: 9, salue: true }] }, /hors de la scène/],
   ['personnage absent', { qui: 'z' }, /sans être dans personnages/],
 ]) test(`refus : ${nom}`, () => assert.throws(() => seul(a), motif))
+
+test('une silhouette dans l’ombre ne se révèle qu’au bon moment', () => {
+  const p = seul({ ombre: true, actions: [{ t: 3, revele: true }] })
+  assert.deepEqual([0, 2.9, 3, 5].map(t => etat(p, t).acteurs[0].ombre), [true, true, false, false])
+})
+
+test('la foule part d’une seule silhouette et ne fait que grandir', () => {
+  const p = monter({ foule: { debut: 1, fin: 5 } }), n = t => p.foule.filter(s => t >= s.t).length
+  assert.equal(n(0.5), 1)
+  assert.ok(n(2) > 1 && n(2) < n(4) && n(4) < n(5))
+  assert.equal(n(5), p.foule.length)
+})
+
+test('refus : fenêtre absente du décor', () => assert.throws(() => monter({ fenetres: [{ n: 3, eteint: 1 }] }), /fenêtre 3 inconnue/))

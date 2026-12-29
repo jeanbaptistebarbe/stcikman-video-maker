@@ -99,10 +99,11 @@ const ACCESSOIRES = {
 }
 
 /** Dessine la silhouette, d'abord en noir et plus large pour la détacher du décor. */
-export function dessiner(ctx, p, couleur, accessoire = null) {
+export function dessiner(ctx, p, couleur, accessoire = null, ombre = false) {
   if (accessoire && !ACCESSOIRES[accessoire]) throw new Error(`accessoire inconnu : ${accessoire}`)
   ctx.lineCap = ctx.lineJoin = 'round'
-  for (const [teinte, marge] of [['#000000', 9], [couleur, 0]]) {
+  // Dans l'ombre : seul le contour se voit, l'identité (rouge ou blanc) reste cachée.
+  for (const [teinte, marge] of ombre ? [['#000000', 14], ['#FFFFFF', 5], ['#000000', 0]] : [['#000000', 9], [couleur, 0]]) {
     ctx.strokeStyle = ctx.fillStyle = teinte
     ctx.lineWidth = CORPS.trait * p.e + marge
     const lignes = [[p.hanche, p.epaule, p.tete], ...p.jambes.map(j => [...j.points, j.pointe]), ...p.bras]
