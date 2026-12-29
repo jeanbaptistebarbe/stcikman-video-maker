@@ -6,7 +6,7 @@ export const ECHELLE = 1.9 // taille des personnages dans un décor de 1920 de h
 export const [LARGEUR, HAUTEUR] = [1080, 1920]
 const POSTURES = {
   debout: {}, voute: { incline: 20 }, penche: { incline: 32 },
-  accroupi: { accroupi: 1 }, assis: { assis: 1 }, tombe: { chute: 1 },
+  accroupi: { accroupi: 1 }, assis: { assis: 1 }, 'assis-voute': { assis: 1, incline: 30 }, tombe: { chute: 1 },
 }
 const ACTIONS = ['marche', 'tourne', 'posture', 'main', 'lache', 'tient', 'salue', 'revele']
 // Ce que chaque angle sait jouer, en dehors du profil qui sait tout.
@@ -40,6 +40,8 @@ export function preparer(scene, plan, decor) {
   if (!['profil', 'dessus', 'insert'].includes(vueDecor)) faute(`vue de décor inconnue « ${vueDecor} »`)
   if (vueDecor !== 'profil') for (const k of ['objets', 'foule']) if (jeu[k]) faute(`${k} : seulement dans un décor de profil`)
   const acteurs = (jeu.acteurs ?? []).map(a => {
+    if (a.visible && !(a.visible.length === 2 && a.visible[0] < a.visible[1])) faute(`« ${a.qui} » : visible attend [début, fin]`)
+    if (a.sol && !decor.sols?.[a.sol]) faute(`sol inconnu « ${a.sol} »`)
     const vue = vueDecor === 'profil' ? a.vue ?? 'profil' : vueDecor
     if (a.vue && a.vue !== vue || !['profil', 'dos', 'dessus', 'insert'].includes(vue) || vue === 'dessus' && vueDecor !== vue || vue === 'insert' && vueDecor !== vue) faute(`« ${a.qui} » : la vue « ${a.vue} » ne va pas avec ce décor`)
     if (!scene.personnages.includes(a.qui)) faute(`« ${a.qui} » joue sans être dans personnages`)
@@ -177,6 +179,7 @@ export function aiguille(horloge, m) {
 }
 
 const repos = (m, t) => m ? Math.max(1 - doux((t - m.t) / 0.25), doux((t - m.fin) / 0.35)) : 1
+const vu = (a, t) => !a.visible || (t >= a.visible[0] && t < a.visible[1])
 const cache = (a, t) => !!a.ombre && !a.actions.some(c => c.revele && c.t <= t)
 
 /** Main : on tend, on tient, on lâche ; deux gestes enchaînés passent d'un but à l'autre. */
@@ -191,7 +194,7 @@ function geste(a, t, but) {
 
 /** Acteur vu de dessus, de dos, ou réduit à son bras. */
 function acteurLibre(a, t) {
-  const commun = { qui: a.qui, vue: a.vue, ombre: cache(a, t), accessoire: a.accessoire !== undefined ? a.accessoire : a.apparence.accessoire }
+  const commun = { qui: a.qui, visible: vu(a, t), vue: a.vue, ombre: cache(a, t), accessoire: a.accessoire !== undefined ? a.accessoire : a.apparence.accessoire }
   if (a.vue === 'insert') { const [main, prise] = geste(a, t, c => c.but); return { ...commun, x: a.x, y: a.y, e: a.e, main, prise } }
   const m = dernier(a.marches, t), d = m ? avancee(m, t) : 0
   const [x, y, s] = a.proj.ecran(m ? m.de.map((v, k) => v + m.u[k] * d) : a.depart)
@@ -221,9 +224,9 @@ function acteur(a, t, p, heure) {
   }
   const tient = dernier(a.actions.filter(c => 'tient' in c), t)
   const sens = dernier(a.sensAuTemps, t).sens
-  const sol = p.decor.terrain, h = a.hauteur ?? 0
+  const sol = a.sol ? p.decor.sols[a.sol] : p.decor.terrain, h = a.hauteur ?? 0
   return {
-    qui: a.qui, accessoire: a.accessoire !== undefined ? a.accessoire : a.apparence.accessoire,
+    qui: a.qui, visible: vu(a, t), accessoire: a.accessoire !== undefined ? a.accessoire : a.apparence.accessoire,
     ombre: cache(a, t), tient: tient ? tient.tient : a.tient ?? null,
     x: x0 + (m?.sens ?? sens) * d,
     // Après un demi-tour sur place, la pose repart de la position atteinte.

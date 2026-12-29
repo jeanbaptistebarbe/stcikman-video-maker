@@ -32,7 +32,7 @@ Gravure blanche sur noir, personnage rouge. Image de référence : `references/s
 ## Mouvement et caméra
 
 - Par défaut : vue latérale 2D, personnages de profil, déplacement horizontal. C'est la signature des films.
-- Trois autres plans, un ou deux par film au total, chacun pour une raison de récit : vue de dessus, plan de dos, insert sur un objet.
+- Trois autres plans, un ou deux par film court, cinq au plus sur 5 minutes, chacun pour une raison de récit : vue de dessus, plan de dos, insert sur un objet.
 - Vu de dessus, l'ombre portée est noire, jamais rouge. Dans un insert, un bras entre dans le cadre, sans main dessinée.
 - Caméra : suivi latéral, avancée ou recul lents. Pas de rotation, pas de plongée oblique ni de contre-plongée.
 - Le décor vit par petites touches : eau, pluie, branches, fumée.

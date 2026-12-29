@@ -4,7 +4,7 @@ import { spawn, spawnSync } from 'node:child_process'
 import { once } from 'node:events'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { createCanvas, loadImage } from '@napi-rs/canvas'
 import { BLANC, ROUGE, dessiner, pose, sol } from './bonhomme.mjs'
 import { POSES, TENUS, fenetre, horloge, pluie, tenir } from './objets.mjs'
@@ -41,7 +41,8 @@ async function chargerDecor(dossier, nom) {
   c.putImageData(px, 0, 0)
   const m = v => Array.isArray(v) ? v.map(k => k * e) : v * e
   return {
-    image: toile, l: toile.width, echelle: d.echelle, terrain: sol((d.sol ?? [[0, img.height / 2]]).map(m)),
+    image: toile, l: toile.width, echelle: d.echelle, terrain: sol((d.sol ?? [[0, img.height / 2]]).map(m)), fiche: d,
+    sols: Object.fromEntries(Object.entries(d.sols ?? {}).map(([k, v]) => [k, sol(v.map(m))])),
     vue: d.vue, horizon: d.horizon && d.horizon * e, fuite: d.fuite && d.fuite * e, soleil: d.soleil ?? [160, 1.4],
     reperes: Object.fromEntries(Object.entries(d.reperes ?? {}).map(([k, v]) => [k, m(v)])),
     horloge: d.horloge && { x: d.horloge.x * e, y: d.horloge.y * e, r: d.horloge.r * e },
@@ -81,7 +82,7 @@ function dessinerPlan(c, p, t, plan, voix) {
   vue()
   fond(e.niveau)
   const teinte = a => a.qui === plan.film.personnage_suivi ? ROUGE : BLANC
-  const libres = e.acteurs.filter(a => a.vue), poses = e.acteurs.filter(a => !a.vue).map(a => ({ ...a, pose: pose(a.pose) }))
+  const vus = e.acteurs.filter(a => a.visible), libres = vus.filter(a => a.vue), poses = vus.filter(a => !a.vue).map(a => ({ ...a, pose: pose(a.pose) }))
   // La lampe révèle le décor dans un rond net : ni flou ni halo.
   for (const a of poses) if (a.tient === 'lampe') {
     const [mx, my] = a.pose.bras[1][2], cx = mx + a.pose.sens * 330, cy = my + 90
@@ -89,6 +90,8 @@ function dessinerPlan(c, p, t, plan, voix) {
     c.fillStyle = '#000000'; c.fillRect(cx - 215, cy - 215, 430, 430); fond(1); c.restore()
   }
   for (const f of p.jeu.fenetres ?? []) if (f.eteint === undefined || t < f.eteint) fenetre(c, decor.fenetres[f.n])
+  const effets = moment => { for (const f of p.effets) if (f[moment]) { c.save(); f[moment](c, t, { acteurs: [...poses, ...libres], decor, niveau: e.niveau, duree: p.scene.duree }); c.restore() } }
+  effets('derriere')
   for (const s of p.foule) if (t >= s.t) dessiner(c, s.pose, BLANC)
   c.save(); c.globalAlpha = Math.max(0.25, e.niveau)
   for (const o of p.jeu.objets ?? []) {
@@ -102,6 +105,7 @@ function dessinerPlan(c, p, t, plan, voix) {
   // De dos, le plus proche passe devant : il est le plus bas dans l'image.
   libres.sort((a, b) => a.vue === 'dos' ? a.y - b.y : (teinte(a) === ROUGE) - (teinte(b) === ROUGE))
   for (const a of libres) ({ dessus: dessinerDessus, dos: dessinerDos, insert: dessinerBras })[a.vue](c, a, teinte(a), decor.soleil)
+  effets('devant')
 
   c.setTransform(1, 0, 0, 1, 0, 0)
   const { duree, texte_ecran: titre } = p.scene, { ouverture = 0, fermeture = 0 } = p.jeu
@@ -116,7 +120,8 @@ function dessinerPlan(c, p, t, plan, voix) {
 async function charger(film) {
   const dossier = join(RACINE, 'projets', film), plan = lire(join(dossier, 'scenes.json')), sons = lire(join(RACINE, 'sons/catalogue.json'))
   if (plan.film.format !== '9:16') throw new Erreur('le moteur ne rend que le format 9:16')
-  const decors = {}, scenes = []
+  const decors = {}, scenes = [], f = join(dossier, 'effets.mjs')
+  const effets = existsSync(f) ? (await import(pathToFileURL(f))).default : {}
   let debut = 0
   for (const s of plan.scenes) {
     decors[s.lieu] ??= await chargerDecor(dossier, s.lieu)
@@ -127,6 +132,7 @@ async function charger(film) {
     }
     for (const a of p.acteurs) for (const o of [a.tient, ...a.actions.map(c => c.tient)]) if (o && !TENUS[o]) faute(`objet tenu inconnu « ${o} »`)
     for (const b of [...(p.jeu.sons ?? []), ...(p.jeu.musique ? [p.jeu.musique] : [])]) if (!sons[b.son]) faute(`son inconnu « ${b.son} »`)
+    p.effets = (p.jeu.effets ?? []).map(n => effets[n] ?? faute(`effet inconnu « ${n} »`))
     let voix = null
     if (s.narration) {
       const f = join(dossier, 'voix', `${s.id}.json`)

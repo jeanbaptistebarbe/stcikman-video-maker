@@ -8,7 +8,8 @@ Le script importe `gravure` de `moteur/gravure.mjs`, dessine du plus lointain au
 |---|---|
 | `gratter(forme, boîte, ton, {angle, dense, long, ep})` | matière organique : enduit, asphalte, écorce |
 | `hachurer(forme, boîte, ton, {angle, pas, force})` | surfaces lisses : métal, vitre, façade moderne |
-| `mur`, `pierre`, `dalles` | pierre et sols en perspective |
+| `mur`, `pierre`, `dalles` | pierre, brique (rangs de 36 à 40) et sols en perspective |
+| `planches` | bois, debout ou à plat |
 | `arbre`, `sapin`, `buisson`, `herbe`, `feuille` | végétation |
 | `voitureDessus`, `arbreDessus`, `haieDessus`, `ombre` | vue du ciel ; le dernier argument `[dx, dy]` décale l'ombre portée, dans le sens de `soleil` |
 | `trait`, `suite`, `contour`, `vider`, `dans` | dessin direct ; `vider` cache ce qui est derrière |

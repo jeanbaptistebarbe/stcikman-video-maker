@@ -219,10 +219,25 @@ export function gravure(L = 2880, H = 1920, graine = 7) {
     for (let n = l * h * 7 / (t * t); n > 0; n--) feuille(alea(x, x + l), alea(y, y + h), alea(0, 2 * PI), t * alea(0.6, 1.3), v * alea(0.3, 1.15))
   }
 
+  /** Planches : veines, joints noirs, arête claire. debout : planches verticales. */
+  function planches(x, y, l, h, pas, ton, debout = false) {
+    vider(rect(x, y, l, h))
+    dans(rect(x, y, l, h), () => {
+      for (let k = 0; k < (debout ? l : h); k += pas) {
+        const n = alea(0.6, 1.25), [px, py, pl, ph] = debout ? [x + k, y, pas, h] : [x, y + k, l, pas], g = alea(0, 999)
+        for (let q = 5; q < pas - 2; q += alea(5, 9)) for (let s = -alea(0, 90); s < (debout ? ph : pl);) {
+          const d = alea(50, 190), o = w => (bruit(s + w + g, q * 9 + g, 120) - 0.5) * 9, a = debout ? [px + q + o(0), py + s] : [px + s, py + q + o(0)], b = debout ? [px + q + o(d), py + s + d] : [px + s + d, py + q + o(d)]
+          const v = borne(ton((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) * n * alea(0.5, 1.2)); if (v > 0.06) trait(a, b, 0.7 + v * 1.6, 0.25 + 0.75 * v); s += d + alea(4, 30)
+        }
+        const v = borne(0.2 + ton(px + pl / 2, py + ph / 2)); debout ? trait([px + 1, y], [px + 1, y + h], 1.8, v) : trait([x, py + 1], [x + l, py + 1], 1.8, v)
+      }
+    })
+  }
+
   /** Enregistre l'image et sa fiche de repères à côté du script. */
   function enregistrer(url, nom, fiche) {
     writeFileSync(new URL(`${nom}.png`, url), toile.toBuffer('image/png'))
     writeFileSync(new URL(`${nom}.json`, url), JSON.stringify(fiche, null, 2) + '\n')
   }
-  return { c, L, H, alea, bruit, rect, poly, arche, rond, vider, contour, dans, trait, suite, gratter, hachurer, pierre, mur, sapin, feuille, buisson, herbe, arbre, dalles, ombre, voitureDessus, arbreDessus, haieDessus, enregistrer }
+  return { c, L, H, alea, bruit, rect, poly, arche, rond, vider, contour, dans, trait, suite, gratter, hachurer, pierre, mur, sapin, feuille, buisson, herbe, arbre, dalles, ombre, voitureDessus, arbreDessus, haieDessus, planches, enregistrer }
 }

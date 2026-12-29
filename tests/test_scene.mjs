@@ -77,6 +77,13 @@ test('un pied posé ne glisse pas, vu de dessus ou de dos', () => {
   assert.ok(Math.abs(sol(180) - sol(200)) < 1e-9)
 })
 
+test('un acteur suit le sol choisi et n’est visible qu’entre ses deux instants', () => {
+  const p = preparer({ id: 'S01', duree: 6, personnages: ['a'], jeu: { camera: [{ t: 0, x: 1440 }], acteurs: [{ qui: 'a', x: 1000, sol: 'marche', visible: [1, 3] }] } }, {}, { ...decor, sols: { marche: () => 800 } })
+  assert.deepEqual([0, 1, 2.9, 3].map(t => etat(p, t).acteurs[0].visible), [false, true, true, false])
+  assert.equal(etat(p, 2).acteurs[0].pose.terrain(1000), 800)
+  assert.throws(() => seul({ sol: 'lune' }), /sol inconnu/)
+})
+
 test('dans un insert, le bras entre puis se retire', () => {
   const p = preparer({ id: 'S01', duree: 4, personnages: ['a'], jeu: { camera: [{ t: 0, x: 1440 }], acteurs: [{ qui: 'a', x: [500, 1700], actions: [{ t: 1, main: [1200, 900] }, { t: 3, lache: true }] }] } }, {}, { ...decor, vue: 'insert' })
   assert.deepEqual([0.5, 2, 4].map(t => etat(p, t).acteurs[0].prise), [0, 1, 0])

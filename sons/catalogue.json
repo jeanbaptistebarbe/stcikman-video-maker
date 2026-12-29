@@ -93,5 +93,40 @@
     "fichier": "ventilation.mp3",
     "licence": "CC0-1.0",
     "credit": null
+  },
+  "vent": {
+    "fichier": "vent.mp3",
+    "licence": "CC0-1.0",
+    "credit": null
+  },
+  "vagues": {
+    "fichier": "vagues.mp3",
+    "licence": "CC0-1.0",
+    "credit": null
+  },
+  "coup": {
+    "fichier": "coup.wav",
+    "licence": "CC0-1.0",
+    "credit": null
+  },
+  "fracas": {
+    "fichier": "fracas.wav",
+    "licence": "CC0-1.0",
+    "credit": null
+  },
+  "eclat": {
+    "fichier": "eclat.wav",
+    "licence": "CC0-1.0",
+    "credit": null
+  },
+  "sifflet": {
+    "fichier": "sifflet.wav",
+    "licence": "CC0-1.0",
+    "credit": null
+  },
+  "vapeur": {
+    "fichier": "vapeur.mp3",
+    "licence": "CC0-1.0",
+    "credit": null
   }
 }

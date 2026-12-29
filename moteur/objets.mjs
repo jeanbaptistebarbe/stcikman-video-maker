@@ -53,6 +53,7 @@ export const TENUS = {
       trace(c, [[30, 0], [70, 0], [70, 13]]); c.stroke(); trace(c, [[57, 0], [57, 11]]); c.stroke()
     }
   },
+  baguette(c) { plein(c, [[-26, -7], [40, -6], [190, -2], [190, 2], [40, 6], [-26, 7]], 4); trace(c, [[40, -6], [40, 6]]); c.stroke() },
   lettre(c) { plein(c, [[-6, -24], [58, -24], [58, 18], [-6, 18]], 4); trace(c, [[-6, -24], [26, 0], [58, -24]]); c.stroke() },
   valise(c) {
     c.lineWidth = 5; c.strokeRect(-16, 0, 32, 16)

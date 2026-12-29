@@ -12,6 +12,7 @@ Exemple complet : `projets/exemple-fictif/`.
 - `vitres` : rectangles `[x0, y0, x1, y1]` où tombe la pluie, facultatif
 - `fenetres` : rectangles `[x0, y0, x1, y1]` que le moteur peut éclairer, facultatif
 - `echelle` : taille des personnages dans ce décor, 1 par défaut
+- `sols` : `{nom: points}`, autres lignes de marche (escalier, estrade), choisies par `sol: "nom"` sur un acteur
 - `vue` : `profil` par défaut, `dessus` ou `insert` ; `sol` est alors inutile
 - `soleil` : `[direction de l'ombre en degrés, longueur]`, vue de dessus. 0 : vers la droite, 90 : vers le bas
 - `horizon`, `fuite` : y de l'horizon et x du point de fuite, pour marcher de dos
@@ -40,11 +41,15 @@ Les temps sont en secondes depuis le début de la scène. Les coordonnées sont 
 
 Actions, une par ligne : `{t, marche: x, fin}`, `{t, tourne: 1}`, `{t, posture}`, `{t, main: [x, y]}` (ou `"aiguille"`), `{t, lache: true}`, `{t, tient: "cle"}`, `{t, salue: true}`, `{t, revele: true}` pour un acteur `ombre: true`, dont on ne voyait que le contour. Pour un figurant différent des autres : `taille`, `accessoire`.
 
-Postures : `debout`, `voute`, `penche`, `accroupi`, `assis`, `tombe`. Objets tenus : `lampe`, `lampe-eteinte`, `cle`, `lettre`, `sac`, `valise`. Bruits de pas ajoutés tout seuls.
+`visible: [début, fin]` sur un acteur : il n'existe à l'image qu'entre ces instants.
+
+`effets: ["nom"]` : animations propres au film (animal, magie, foule assise, objet qui tombe), écrites dans `projets/<film>/effets.mjs`. L'export par défaut associe chaque nom à `{derriere, devant}`, deux fonctions facultatives `(c, t, {acteurs, decor, niveau, duree})` appelées avant et après les acteurs. Elles ne dépendent que de `t`, sans hasard. Un effet qui sert à deux films passe dans `moteur/`.
+
+Postures : `debout`, `voute`, `penche`, `accroupi`, `assis`, `assis-voute`, `tombe`. Objets tenus : `lampe`, `lampe-eteinte`, `cle`, `lettre`, `sac`, `valise`, `baguette`. Bruits de pas ajoutés tout seuls.
 
 ## Les autres plans
 
-À réserver à un ou deux moments du film. Changer de plan, c'est changer de scène.
+À réserver à un ou deux moments d'un film court, cinq au plus sur 5 minutes. Changer de plan, c'est changer de scène.
 
 | Plan | Quand | Comment |
 |---|---|---|
