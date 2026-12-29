@@ -1,6 +1,7 @@
 // node --test tests/test_scene.mjs
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { corps } from '../moteur/plans.mjs'
 import { etat, pas, preparer } from '../moteur/scene.mjs'
 
 const decor = { l: 2880, terrain: () => 1275, reperes: { porte: 2500, bouton: [900, 940] }, horloge: { x: 1440, y: 470, r: 230 }, fenetres: [[0, 0, 100, 200]] }
@@ -53,5 +54,40 @@ test('la foule part d’une seule silhouette et ne fait que grandir', () => {
   assert.ok(n(2) > 1 && n(2) < n(4) && n(4) < n(5))
   assert.equal(n(5), p.foule.length)
 })
+
+const dessus = (a, reste) => preparer({ id: 'S01', duree: 6, personnages: ['a'], jeu: { camera: [{ t: 0, x: 'a' }], acteurs: [{ qui: 'a', x: [1000, 700], ...a }], ...reste } }, {}, { ...decor, vue: 'dessus', echelle: 0.42 })
+const dos = (a, d = { horizon: 500 }) => preparer({ id: 'S01', duree: 6, personnages: ['a'], jeu: { camera: [{ t: 0, x: 1440 }], acteurs: [{ qui: 'a', vue: 'dos', x: [1440, 1275], ...a }] } }, {}, { ...decor, ...d })
+
+test('vu de dessus, on marche en diagonale, la caméra suit et les pas s’entendent', () => {
+  const p = dessus({ actions: [{ t: 1, marche: [1300, 1100], fin: 5 }] }), e = etat(p, 6), a = e.acteurs[0]
+  assert.ok(Math.hypot(a.x - 1300, a.y - 1100) < 1e-6)
+  assert.ok(Math.abs(a.cap - Math.atan2(400, 300)) < 1e-6)
+  assert.ok(Math.abs(e.camera.x - 1300) < 1e-6 && Math.abs(e.camera.y - 960) < 1e-6)
+  assert.ok(pas(p).length >= 6)
+})
+
+test('de dos, on rapetisse en s’éloignant et on arrive au point demandé', () => {
+  const p = dos({ taille: 0.5, actions: [{ t: 0, marche: [1500, 1000], fin: 6 }] }), [de, vers] = [0, 6].map(t => etat(p, t).acteurs[0])
+  assert.ok(Math.hypot(vers.x - 1500, vers.y - 1000) < 1e-6)
+  assert.ok(Math.abs(vers.e / de.e - 500 / 775) < 1e-6)
+})
+
+test('un pied posé ne glisse pas, vu de dessus ou de dos', () => {
+  const sol = d => corps(d, 0).jambes[1][2][0] + d
+  assert.ok(Math.abs(sol(180) - sol(200)) < 1e-9)
+})
+
+test('dans un insert, le bras entre puis se retire', () => {
+  const p = preparer({ id: 'S01', duree: 4, personnages: ['a'], jeu: { camera: [{ t: 0, x: 1440 }], acteurs: [{ qui: 'a', x: [500, 1700], actions: [{ t: 1, main: [1200, 900] }, { t: 3, lache: true }] }] } }, {}, { ...decor, vue: 'insert' })
+  assert.deepEqual([0.5, 2, 4].map(t => etat(p, t).acteurs[0].prise), [0, 1, 0])
+})
+
+for (const [nom, faire, motif] of [
+  ['posture vue de dessus', () => dessus({ actions: [{ t: 0, posture: 'assis' }] }), /impossible en vue/],
+  ['objet vu de dessus', () => dessus({}, { objets: [] }), /décor de profil/],
+  ['revenir de dos', () => dos({ actions: [{ t: 0, marche: [1440, 1400], fin: 5 }] }), /que s'éloigner/],
+  ['marcher de dos sans horizon', () => dos({ actions: [{ t: 0, marche: [1440, 1100], fin: 5 }] }, {}), /horizon/],
+  ['vue incompatible', () => dessus({ vue: 'dos' }), /ne va pas/],
+]) test(`refus : ${nom}`, () => assert.throws(faire, motif))
 
 test('refus : fenêtre absente du décor', () => assert.throws(() => monter({ fenetres: [{ n: 3, eteint: 1 }] }), /fenêtre 3 inconnue/))

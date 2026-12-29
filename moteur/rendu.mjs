@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url'
 import { createCanvas, loadImage } from '@napi-rs/canvas'
 import { BLANC, ROUGE, dessiner, pose, sol } from './bonhomme.mjs'
 import { POSES, TENUS, fenetre, horloge, pluie, tenir } from './objets.mjs'
+import { dessinerBras, dessinerDessus, dessinerDos } from './plans.mjs'
 import { Erreur, HAUTEUR, LARGEUR, etat, pas, preparer } from './scene.mjs'
 
 const RACINE = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -40,7 +41,8 @@ async function chargerDecor(dossier, nom) {
   c.putImageData(px, 0, 0)
   const m = v => Array.isArray(v) ? v.map(k => k * e) : v * e
   return {
-    image: toile, l: toile.width, echelle: d.echelle, terrain: sol(d.sol.map(m)), solPlat: d.sol.map(m),
+    image: toile, l: toile.width, echelle: d.echelle, terrain: sol((d.sol ?? [[0, img.height / 2]]).map(m)),
+    vue: d.vue, horizon: d.horizon && d.horizon * e, fuite: d.fuite && d.fuite * e, soleil: d.soleil ?? [160, 1.4],
     reperes: Object.fromEntries(Object.entries(d.reperes ?? {}).map(([k, v]) => [k, m(v)])),
     horloge: d.horloge && { x: d.horloge.x * e, y: d.horloge.y * e, r: d.horloge.r * e },
     vitres: (d.vitres ?? []).map(m), fenetres: (d.fenetres ?? []).map(m),
@@ -78,7 +80,8 @@ function dessinerPlan(c, p, t, plan, voix) {
   c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#000000'; c.fillRect(0, 0, L, H)
   vue()
   fond(e.niveau)
-  const poses = e.acteurs.map(a => ({ ...a, pose: pose(a.pose) }))
+  const teinte = a => a.qui === plan.film.personnage_suivi ? ROUGE : BLANC
+  const libres = e.acteurs.filter(a => a.vue), poses = e.acteurs.filter(a => !a.vue).map(a => ({ ...a, pose: pose(a.pose) }))
   // La lampe révèle le décor dans un rond net : ni flou ni halo.
   for (const a of poses) if (a.tient === 'lampe') {
     const [mx, my] = a.pose.bras[1][2], cx = mx + a.pose.sens * 330, cy = my + 90
@@ -94,8 +97,11 @@ function dessinerPlan(c, p, t, plan, voix) {
   }
   c.restore()
   poses.sort((a, b) => (a.qui === plan.film.personnage_suivi) - (b.qui === plan.film.personnage_suivi))
-  for (const a of poses) dessiner(c, a.pose, a.qui === plan.film.personnage_suivi ? ROUGE : BLANC, a.accessoire, a.ombre)
+  for (const a of poses) dessiner(c, a.pose, teinte(a), a.accessoire, a.ombre)
   for (const a of poses) if (a.tient) tenir(c, a.tient, a.pose)
+  // De dos, le plus proche passe devant : il est le plus bas dans l'image.
+  libres.sort((a, b) => a.vue === 'dos' ? a.y - b.y : (teinte(a) === ROUGE) - (teinte(b) === ROUGE))
+  for (const a of libres) ({ dessus: dessinerDessus, dos: dessinerDos, insert: dessinerBras })[a.vue](c, a, teinte(a), decor.soleil)
 
   c.setTransform(1, 0, 0, 1, 0, 0)
   const { duree, texte_ecran: titre } = p.scene, { ouverture = 0, fermeture = 0 } = p.jeu

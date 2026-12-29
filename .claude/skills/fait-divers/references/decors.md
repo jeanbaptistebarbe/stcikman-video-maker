@@ -10,6 +10,7 @@ Le script importe `gravure` de `moteur/gravure.mjs`, dessine du plus lointain au
 | `hachurer(forme, boîte, ton, {angle, pas, force})` | surfaces lisses : métal, vitre, façade moderne |
 | `mur`, `pierre`, `dalles` | pierre et sols en perspective |
 | `arbre`, `sapin`, `buisson`, `herbe`, `feuille` | végétation |
+| `voitureDessus`, `arbreDessus`, `haieDessus`, `ombre` | vue du ciel ; le dernier argument `[dx, dy]` décale l'ombre portée, dans le sens de `soleil` |
 | `trait`, `suite`, `contour`, `vider`, `dans` | dessin direct ; `vider` cache ce qui est derrière |
 
 Ce qui rend le résultat proche de la référence :
@@ -18,6 +19,8 @@ Ce qui rend le résultat proche de la référence :
 - arêtes claires, faces sombres ; bords irréguliers sur tout ce qui n'est pas industriel
 - trois plans : lointain pâle (ton 0,2 à 0,4), milieu, premier plan plus net
 - ciel entièrement noir ; pas de texte ; pas de lieu réel reconnaissable
+- vu de dessus : asphalte en traits courts de toutes directions, assez clair pour que les ombres noires s'y lisent ; toit ou zone sombre en haut, sous le texte
+- insert : un seul objet, texte illisible (des traits), fond de matière sombre
 - sol dégagé vers y = 1300, sous-titres à y = 1470 : rien d'important à cet endroit
 - adapte `echelle` au lieu : une porte doit dépasser les personnages, qui mesurent 505 px à l'échelle 1
 

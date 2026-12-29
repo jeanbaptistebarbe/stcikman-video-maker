@@ -25,7 +25,7 @@ Exemple complet : `projets/exemple-fictif/`.
 | `faits` | identifiants des faits utilisés |
 | `valeur` | `[début, fin]`, ce qui bascule |
 | `action` | ce que le spectateur voit |
-| `cadrage` | taille du plan, position, mouvement de caméra |
+| `cadrage` | angle (profil par défaut, dessus, dos, insert), taille du plan, position, mouvement de caméra |
 | `instructions` | gestes dans l'ordre avec repères en secondes, contacts, état final |
 | `narration` | texte dit, vide si silence |
 | `texte_ecran` | titre ou mention ; les sous-titres sont faits à part |

@@ -22,7 +22,7 @@ export function sol(points) {
 }
 
 // Articulation entre a et b ; cote = 1 plie vers la droite quand b est sous a.
-function pli(a, b, l1, l2, cote) {
+export function pli(a, b, l1, l2, cote) {
   const dx = b[0] - a[0], dy = b[1] - a[1]
   const d = min(hypot(dx, dy), l1 + l2 - 0.01) || 0.01
   const u = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = sqrt(max(0, l1 * l1 - u * u)) * cote

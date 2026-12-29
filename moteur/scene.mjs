@@ -1,5 +1,6 @@
 // Lit la mise en scène (champ `jeu`) et donne l'état du plan à l'instant t. Aucun dessin ici.
 import { PAS, borne, doux, melange, pose } from './bonhomme.mjs'
+import { perspective, plat } from './plans.mjs'
 
 export const ECHELLE = 1.9 // taille des personnages dans un décor de 1920 de haut
 export const [LARGEUR, HAUTEUR] = [1080, 1920]
@@ -8,6 +9,8 @@ const POSTURES = {
   accroupi: { accroupi: 1 }, assis: { assis: 1 }, tombe: { chute: 1 },
 }
 const ACTIONS = ['marche', 'tourne', 'posture', 'main', 'lache', 'tient', 'salue', 'revele']
+// Ce que chaque angle sait jouer, en dehors du profil qui sait tout.
+const PERMIS = { dessus: ['marche', 'tourne', 'revele'], dos: ['marche', 'revele'], insert: ['main', 'lache', 'revele'] }
 const GESTE = 0.45 // secondes pour prendre une posture ou tendre la main
 
 export class Erreur extends Error {}
@@ -33,11 +36,25 @@ export function preparer(scene, plan, decor) {
   const instant = a => {
     if (!Number.isFinite(a.t) || a.t < 0 || a.t > scene.duree) faute(`instant hors de la scène : ${JSON.stringify(a)}`)
   }
+  const vueDecor = decor.vue ?? 'profil'
+  if (!['profil', 'dessus', 'insert'].includes(vueDecor)) faute(`vue de décor inconnue « ${vueDecor} »`)
+  if (vueDecor !== 'profil') for (const k of ['objets', 'foule']) if (jeu[k]) faute(`${k} : seulement dans un décor de profil`)
   const acteurs = (jeu.acteurs ?? []).map(a => {
+    const vue = vueDecor === 'profil' ? a.vue ?? 'profil' : vueDecor
+    if (a.vue && a.vue !== vue || !['profil', 'dos', 'dessus', 'insert'].includes(vue) || vue === 'dessus' && vueDecor !== vue || vue === 'insert' && vueDecor !== vue) faute(`« ${a.qui} » : la vue « ${a.vue} » ne va pas avec ce décor`)
     if (!scene.personnages.includes(a.qui)) faute(`« ${a.qui} » joue sans être dans personnages`)
     const apparence = plan.apparences?.[a.qui] ?? {}
     const e = ECHELLE * (a.taille ?? apparence.taille ?? 1) * (decor.echelle ?? 1)
     const actions = [...(a.actions ?? [])].sort((p, q) => p.t - q.t)
+    if (vue !== 'profil') {
+      for (const c of actions) {
+        instant(c)
+        const noms = Object.keys(c).filter(k => k !== 't' && k !== 'fin')
+        if (noms.length !== 1 || !PERMIS[vue].includes(noms[0])) faute(`action impossible en vue « ${vue} » : ${JSON.stringify(c)}`)
+      }
+      for (const k of ['posture', 'tient', 'hauteur', 'sens']) if (a[k] !== undefined) faute(`« ${a.qui} » : ${k} n'existe pas en vue « ${vue} »`)
+      return { ...a, e, vue, apparence, actions, ...parcours(a, vue, e, actions) }
+    }
     let x = point(a.x)[0], sens = a.sens ?? 1
     const marches = [], sensAuTemps = [{ t: 0, sens }]
     for (const c of actions) {
@@ -62,6 +79,46 @@ export function preparer(scene, plan, decor) {
     for (const m of mains) if (m.but && m.but[1] === null) faute(`main de « ${a.qui} » : il faut un point [x, y]`)
     return { ...a, x: point(a.x)[0], e, apparence, actions, marches, mains, sensAuTemps }
   })
+  // Hors du profil, un personnage se place et se déplace librement sur le sol : points [x, y].
+  function parcours(a, vue, e, actions) {
+    const lieu = (v, quoi) => {
+      const [x, y] = point(v)
+      if (y === null && vue !== 'dos') faute(`${quoi} de « ${a.qui} » : il faut un point [x, y]`)
+      return [x, y ?? decor.terrain(x)]
+    }
+    const depart = lieu(a.x, 'place'), marches = [], mains = []
+    if (vue === 'insert') {
+      for (const c of actions) if (!c.revele) mains.push({ ...c, but: 'main' in c ? lieu(c.main, 'main') : null })
+      return { x: depart[0], y: depart[1], marches, mains }
+    }
+    let proj = plat
+    if (vue === 'dos' && decor.horizon !== undefined) {
+      proj = perspective(decor.horizon, decor.terrain(depart[0]), decor.fuite ?? decor.l / 2)
+      if (depart[1] <= decor.horizon) faute(`« ${a.qui} » est placé au-dessus de l'horizon`)
+    }
+    let ici = proj.terrain(depart), cap = a.cap === undefined ? null : a.cap * Math.PI / 180
+    const caps = []
+    for (const c of actions) {
+      if ('tourne' in c) caps.push({ t: c.t, cap: c.tourne * Math.PI / 180 })
+      if (!('marche' in c)) continue
+      if (vue === 'dos' && decor.horizon === undefined) faute('marcher de dos demande `horizon` dans la fiche du décor')
+      const but = lieu(c.marche, 'marche')
+      if (vue === 'dos' && but[1] <= decor.horizon) faute(`« ${a.qui} » marche au-dessus de l'horizon`)
+      const w = proj.terrain(but), v = [w[0] - ici[0], w[1] - ici[1]], d = Math.hypot(...v)
+      if (vue === 'dos' && v[1] > 1) faute(`« ${a.qui} » est de dos, il ne peut que s'éloigner`)
+      if (!(c.fin > c.t && c.fin <= scene.duree)) faute(`marche de « ${a.qui} » : fin manquante ou hors de la scène`)
+      if (marches.length && c.t < marches.at(-1).fin) faute(`« ${a.qui} » : deux marches en même temps`)
+      const rythme = d / (PAS * e) / (c.fin - c.t)
+      if (rythme > 4) faute(`« ${a.qui} » devrait faire ${rythme.toFixed(1)} pas par seconde`)
+      if (d < 1) continue
+      caps.push({ t: c.t, cap: Math.atan2(v[1], v[0]) })
+      marches.push({ t: c.t, fin: c.fin, d, de: ici, u: v.map(k => k / d) })
+      ici = w
+    }
+    caps.sort((p, q) => p.t - q.t)
+    caps.unshift({ t: -9, cap: cap ?? caps[0]?.cap ?? 0 })
+    return { x: depart[0], depart: proj.terrain(depart), proj, marches, mains, caps }
+  }
   const camera = (jeu.camera ?? []).map(c => {
     instant(c)
     const suivi = acteurs.findIndex(a => a.qui === c.x)
@@ -119,10 +176,34 @@ export function aiguille(horloge, m) {
   return [horloge.x + Math.sin(a) * horloge.r * 0.2, horloge.y - Math.cos(a) * horloge.r * 0.2]
 }
 
+const repos = (m, t) => m ? Math.max(1 - doux((t - m.t) / 0.25), doux((t - m.fin) / 0.35)) : 1
+const cache = (a, t) => !!a.ombre && !a.actions.some(c => c.revele && c.t <= t)
+
+/** Main : on tend, on tient, on lâche ; deux gestes enchaînés passent d'un but à l'autre. */
+function geste(a, t, but) {
+  const j = a.mains.findLastIndex(c => c.t <= t)
+  if (j < 0) return [null, 0]
+  const c = a.mains[j], avant = a.mains[j - 1], u = doux((t - c.t) / GESTE)
+  if ('lache' in c) return avant && 'main' in avant ? [but(avant), 1 - u] : [null, 0]
+  if (avant && 'main' in avant) { const b = but(avant), n = but(c); return [b.map((v, k) => melange(v, n[k], u)), 1] }
+  return [but(c), c.t === 0 ? 1 : u] // à 0, le geste est déjà fait
+}
+
+/** Acteur vu de dessus, de dos, ou réduit à son bras. */
+function acteurLibre(a, t) {
+  const commun = { qui: a.qui, vue: a.vue, ombre: cache(a, t), accessoire: a.accessoire !== undefined ? a.accessoire : a.apparence.accessoire }
+  if (a.vue === 'insert') { const [main, prise] = geste(a, t, c => c.but); return { ...commun, x: a.x, y: a.y, e: a.e, main, prise } }
+  const m = dernier(a.marches, t), d = m ? avancee(m, t) : 0
+  const [x, y, s] = a.proj.ecran(m ? m.de.map((v, k) => v + m.u[k] * d) : a.depart)
+  const i = a.caps.findLastIndex(c => c.t <= t), de = a.caps[Math.max(0, i - 1)].cap, ecart = a.caps[i].cap - de
+  return { ...commun, x, y, e: a.e * s, d: d / a.e, arret: repos(m, t), cap: de + Math.atan2(Math.sin(ecart), Math.cos(ecart)) * doux((t - a.caps[i].t) / 0.35) }
+}
+
 function acteur(a, t, p, heure) {
+  if (a.vue && a.vue !== 'profil') return acteurLibre(a, t)
   const m = dernier(a.marches, t)
   const x0 = m?.x0 ?? a.x, d = m ? avancee(m, t) : 0
-  const arret = m ? Math.max(1 - doux((t - m.t) / 0.25), doux((t - m.fin) / 0.35)) : 1
+  const arret = repos(m, t)
   // Mélange de la posture précédente vers la nouvelle.
   const base = { incline: a.apparence.incline ?? 3, accroupi: 0, assis: 0, chute: 0 }
   const complete = nom => ({ ...base, ...POSTURES[nom] })
@@ -131,16 +212,7 @@ function acteur(a, t, p, heure) {
   const de = complete(postures[Math.max(0, i - 1)].posture), vers = complete(postures[i].posture)
   const q = doux((t - postures[i].t) / GESTE)
   const corps = Object.fromEntries(Object.keys(base).map(k => [k, melange(de[k], vers[k], q)]))
-  // Main : on tend, on tient, on lâche ; deux gestes enchaînés passent d'un but à l'autre.
-  const j = a.mains.findLastIndex(c => c.t <= t)
-  let main = null, prise = 0
-  if (j >= 0) {
-    const but = c => c.main === 'aiguille' ? aiguille(p.decor.horloge, heure) : c.but
-    const c = a.mains[j], avant = a.mains[j - 1], u = doux((t - c.t) / GESTE)
-    if ('lache' in c) { if (avant && 'main' in avant) { main = but(avant); prise = 1 - u } }
-    else if (avant && 'main' in avant) { const b = but(avant), n = but(c); main = b.map((v, k) => melange(v, n[k], u)); prise = 1 }
-    else { main = but(c); prise = c.t === 0 ? 1 : u } // à 0, le geste est déjà fait
-  }
+  const [main, prise] = geste(a, t, c => c.main === 'aiguille' ? aiguille(p.decor.horloge, heure) : c.but)
   const s = dernier(a.actions.filter(c => 'salue' in c), t)
   let bras = null
   if (s) {
@@ -152,7 +224,7 @@ function acteur(a, t, p, heure) {
   const sol = p.decor.terrain, h = a.hauteur ?? 0
   return {
     qui: a.qui, accessoire: a.accessoire !== undefined ? a.accessoire : a.apparence.accessoire,
-    ombre: !!a.ombre && !a.actions.some(c => c.revele && c.t <= t), tient: tient ? tient.tient : a.tient ?? null,
+    ombre: cache(a, t), tient: tient ? tient.tient : a.tient ?? null,
     x: x0 + (m?.sens ?? sens) * d,
     // Après un demi-tour sur place, la pose repart de la position atteinte.
     pose: m && sens === m.sens
@@ -169,7 +241,10 @@ export function etat(p, t) {
     const l = LARGEUR / c.zoom, h = HAUTEUR / c.zoom
     const x = Math.min(p.decor.l - l / 2, Math.max(l / 2, c.suivi < 0 ? c.x : acteurs[c.suivi].x))
     // Sans hauteur imposée, le sol reste aux deux tiers de l'écran, au-dessus des sous-titres.
-    return [x, Math.min(HAUTEUR - h / 2, Math.max(h / 2, c.y ?? p.decor.terrain(x) - 0.15 * h)), c.zoom]
+    // Vu de dessus, la caméra suit aussi en hauteur ; un insert est centré.
+    const libre = (p.decor.vue ?? 'profil') !== 'profil'
+    const y = c.y ?? (!libre ? p.decor.terrain(x) - 0.15 * h : c.suivi < 0 ? HAUTEUR / 2 : acteurs[c.suivi].y)
+    return [x, Math.min(HAUTEUR - h / 2, Math.max(h / 2, y)), c.zoom]
   })
   const l = p.lumiere.findLastIndex(c => c.t <= t), n = p.lumiere[Math.max(0, l)], avant = p.lumiere[Math.max(0, l - 1)]
   const niveau = n.rampe ? melange(avant.niveau, n.niveau, borne((t - n.t) / n.rampe)) : n.niveau

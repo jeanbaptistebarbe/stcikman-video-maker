@@ -12,6 +12,9 @@ Exemple complet : `projets/exemple-fictif/`.
 - `vitres` : rectangles `[x0, y0, x1, y1]` où tombe la pluie, facultatif
 - `fenetres` : rectangles `[x0, y0, x1, y1]` que le moteur peut éclairer, facultatif
 - `echelle` : taille des personnages dans ce décor, 1 par défaut
+- `vue` : `profil` par défaut, `dessus` ou `insert` ; `sol` est alors inutile
+- `soleil` : `[direction de l'ombre en degrés, longueur]`, vue de dessus. 0 : vers la droite, 90 : vers le bas
+- `horizon`, `fuite` : y de l'horizon et x du point de fuite, pour marcher de dos
 
 ## Apparences, à la racine de scenes.json
 
@@ -38,5 +41,17 @@ Les temps sont en secondes depuis le début de la scène. Les coordonnées sont 
 Actions, une par ligne : `{t, marche: x, fin}`, `{t, tourne: 1}`, `{t, posture}`, `{t, main: [x, y]}` (ou `"aiguille"`), `{t, lache: true}`, `{t, tient: "cle"}`, `{t, salue: true}`, `{t, revele: true}` pour un acteur `ombre: true`, dont on ne voyait que le contour. Pour un figurant différent des autres : `taille`, `accessoire`.
 
 Postures : `debout`, `voute`, `penche`, `accroupi`, `assis`, `tombe`. Objets tenus : `lampe`, `lampe-eteinte`, `cle`, `lettre`, `sac`, `valise`. Bruits de pas ajoutés tout seuls.
+
+## Les autres plans
+
+À réserver à un ou deux moments du film. Changer de plan, c'est changer de scène.
+
+| Plan | Quand | Comment |
+|---|---|---|
+| Vue de dessus | solitude, disparition, trajet, disposition des lieux | décor `vue: "dessus"`, `echelle` vers 0,4. `x` et `marche` sont des points `[x, y]`. `cap` : direction de départ en degrés. Actions : `marche`, `tourne` (degrés), `revele`. La caméra suit dans les deux sens |
+| De dos | départ, attente devant un lieu | décor de profil, acteur `vue: "dos"`, `x: [x, y]`. Il rapetisse en s'éloignant ; il ne peut pas revenir. Actions : `marche`, `revele`. Avec `taille: 3` et un `y` sous l'image, il devient une amorce au premier plan |
+| Insert | un indice, un objet qui change le sens | décor `vue: "insert"` : l'objet dessiné en grand, `echelle` vers 3,6. Acteur facultatif : son bras part de `x: [x, y]`, hors du cadre. Actions : `main`, `lache`, `revele` |
+
+`posture`, `tient`, `hauteur`, `objets` et `foule` n'existent que de profil (`objets` et `foule` aussi autour d'un personnage de dos).
 
 Repères : un personnage mesure environ 505 px, sa main porte à 170 px de l'épaule, un pas fait 167 px. Une marche naturelle fait environ deux pas par seconde. À un zoom de 1, l'écran montre 1080 px de large.

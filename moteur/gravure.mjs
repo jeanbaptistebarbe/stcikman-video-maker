@@ -172,10 +172,57 @@ export function gravure(L = 2880, H = 1920, graine = 7) {
     }
   }
 
+  /** Ombre portée noire, bordée d'un trait clair discret : f décalée de (dx, dy). */
+  function ombre(f, dx, dy) {
+    c.save(); c.translate(dx, dy); contour(f, 3, 0.4); vider(f); c.restore()
+  }
+  /** Voiture vue du ciel. a : direction de l'avant, en radians ; l : longueur ; [dx, dy] : décalage de l'ombre. */
+  function voitureDessus(x, y, a, l = 420, v = 0.7, [dx, dy] = [0, 0]) {
+    const w = l * 0.4, h = w / 2, X = k => k * l
+    const caisse = () => { c.moveTo(X(-0.47), -h * 0.8); c.quadraticCurveTo(X(-0.5), 0, X(-0.47), h * 0.8); c.quadraticCurveTo(X(-0.44), h, X(-0.36), h); c.lineTo(X(0.34), h); c.quadraticCurveTo(X(0.46), h * 0.95, X(0.48), h * 0.6); c.quadraticCurveTo(X(0.51), 0, X(0.48), -h * 0.6); c.quadraticCurveTo(X(0.46), -h * 0.95, X(0.34), -h); c.lineTo(X(-0.36), -h); c.quadraticCurveTo(X(-0.44), -h, X(-0.47), -h * 0.8) }
+    const poser = faire => { c.save(); c.translate(x, y); c.rotate(a); faire(); c.restore() }
+    if (dx || dy) for (let k = 1; k >= 0.25; k -= 0.25) { c.save(); c.translate(dx * k, dy * k); poser(() => { if (k === 1) contour(caisse, 3, 0.4); vider(caisse) }); c.restore() }
+    poser(() => {
+      for (const s of [-1, 1]) { const r = poly([X(0.13), s * h], [X(0.16), s * (h + w * 0.13)], [X(0.11), s * (h + w * 0.13)], [X(0.09), s * h]); vider(r); contour(r, 2.4, 0.9) }
+      vider(caisse)
+      hachurer(caisse, [X(-0.5), -h, l, w], (p, q) => v * (0.75 - 0.35 * (q / h) * cos(a) - 0.3 * abs(q / h) ** 3), { pas: 5, force: 2.4 })
+      const vitres = [
+        poly([X(0.2), -h * 0.76], [X(0.235), 0], [X(0.2), h * 0.76], [X(0.08), h * 0.62], [X(0.095), 0], [X(0.08), -h * 0.62]),
+        poly([X(-0.34), -h * 0.68], [X(-0.36), 0], [X(-0.34), h * 0.68], [X(-0.25), h * 0.6], [X(-0.26), 0], [X(-0.25), -h * 0.6]),
+        ...[-1, 1].flatMap(s => [poly([X(0.15), s * h * 0.84], [X(0.05), s * h * 0.7], [X(-0.07), s * h * 0.7], [X(-0.07), s * h * 0.86]), poly([X(-0.09), s * h * 0.86], [X(-0.09), s * h * 0.7], [X(-0.23), s * h * 0.7], [X(-0.3), s * h * 0.84])])]
+      for (const f of vitres) { vider(f); contour(f, 2.6, 0.95) }
+      dans(vitres[0], () => { for (let k = 0; k < 5; k++) trait([X(0.09), -h * 0.5 + k * 9], [X(0.23), -h * 0.2 + k * 9], 1.2, 0.5) })
+      for (const s of [-1, 1]) { trait([X(0.22), s * h * 0.62], [X(0.46), s * h * 0.44], 1.6, 0.6); const f = poly([X(0.42), s * h * 0.88], [X(0.475), s * h * 0.55], [X(0.45), s * h * 0.5], [X(0.38), s * h * 0.86]); vider(f); contour(f, 2, 0.9) }
+      trait([X(-0.4), -h * 0.7], [X(-0.4), h * 0.7], 1.6, 0.6)
+      contour(caisse, 3.6, 1)
+    })
+  }
+  /** Arbre vu du ciel : dôme de feuillage, plus clair du côté opposé à l'ombre. */
+  function arbreDessus(x, y, r, v = 0.8, [dx, dy] = [0, 0]) {
+    const bord = Array.from({ length: 40 }, () => alea(0.86, 1.04)), tour = k => () => bord.forEach((b, i) => { const a = i / 40 * 2 * PI; c[i ? 'lineTo' : 'moveTo'](x + cos(a) * r * b * k, y + sin(a) * r * b * k) })
+    if (dx || dy) ombre(() => { tour(1)(); c.closePath() }, dx, dy)
+    // Touffes superposées, du bord vers le sommet, chacune éclairée du côté de la lumière.
+    const lum = dx || dy ? atan2(-dy, -dx) : -PI / 4, touffes = []
+    for (let k = 0; k < 34; k++) { const q = Math.sqrt((k + 0.5) / 34), a = k * 2.4; touffes.push([x + cos(a) * q * r * 0.76, y + sin(a) * q * r * 0.76, r * alea(0.22, 0.32), q]) }
+    for (const [tx, ty, tr, q] of touffes.sort((m, n) => n[3] - m[3])) {
+      vider(rond(tx, ty, tr))
+      for (let n = tr * tr / 14; n > 0; n--) {
+        const a = alea(0, 2 * PI), p = Math.sqrt(alea()), face = 0.42 + 0.5 * cos(a - lum) * p
+        feuille(tx + cos(a) * p * tr, ty + sin(a) * p * tr, a + alea(-0.7, 0.7), r * alea(0.04, 0.075), v * borne(face) * (1.15 - 0.4 * q) * alea(0.6, 1.2))
+      }
+    }
+  }
+  /** Haie vue du ciel, de x0 à x1 ou en rond : feuilles dans tous les sens. */
+  function haieDessus(x, y, l, h, v = 0.7, t = 18, [dx, dy] = [0, 0]) {
+    if (dx || dy) ombre(rect(x, y, l, h), dx, dy)
+    vider(rect(x, y, l, h))
+    for (let n = l * h * 7 / (t * t); n > 0; n--) feuille(alea(x, x + l), alea(y, y + h), alea(0, 2 * PI), t * alea(0.6, 1.3), v * alea(0.3, 1.15))
+  }
+
   /** Enregistre l'image et sa fiche de repères à côté du script. */
   function enregistrer(url, nom, fiche) {
     writeFileSync(new URL(`${nom}.png`, url), toile.toBuffer('image/png'))
     writeFileSync(new URL(`${nom}.json`, url), JSON.stringify(fiche, null, 2) + '\n')
   }
-  return { c, L, H, alea, bruit, rect, poly, arche, rond, vider, contour, dans, trait, suite, gratter, hachurer, pierre, mur, sapin, feuille, buisson, herbe, arbre, dalles, enregistrer }
+  return { c, L, H, alea, bruit, rect, poly, arche, rond, vider, contour, dans, trait, suite, gratter, hachurer, pierre, mur, sapin, feuille, buisson, herbe, arbre, dalles, ombre, voitureDessus, arbreDessus, haieDessus, enregistrer }
 }

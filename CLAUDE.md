@@ -6,7 +6,7 @@ Un fait divers en entrée, des scènes en sortie, avec les instructions pour le 
 - `style.md` : style visuel et sonore commun à tous les films
 - `outils/scenes.py` : `nouveau`, `verifier`, `moteur` (Python standard)
 - `outils/voix.py` : voix Edge TTS et sous-titres (`.venv/bin/python outils/voix.py <film>`)
-- `moteur/rendu.mjs` : film final 9:16 dans `projets/<film>/rendu/` ; `scene.mjs` lit la mise en scène (`jeu`), `bonhomme.mjs` dessine les personnages, `objets.mjs` les objets
+- `moteur/rendu.mjs` : film final 9:16 dans `projets/<film>/rendu/` ; `scene.mjs` lit la mise en scène (`jeu`), `bonhomme.mjs` dessine les personnages, `objets.mjs` les objets, `plans.mjs` les vues de dessus, de dos et les inserts
 - `projets/<film>/decors/<lieu>.mjs` : décor dessiné par code avec `moteur/gravure.mjs` ; produit `.png` et `.json`. Jamais d'image générée ailleurs
 - `sons/catalogue.json` : sons, licences, crédits obligatoires
 - Installation : `npm install --ignore-scripts`, `python3 -m venv .venv && .venv/bin/pip install edge-tts`
